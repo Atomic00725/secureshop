@@ -135,7 +135,7 @@ status: ## Argo CD apps, SecureShop pods, recent policy denials
 
 # ---------- demo ----------
 .PHONY: demo-policies
-demo-policies: ## Try root / privileged / :latest / unsigned pods - Kyverno denies each
+demo-policies: ## Try root / privileged / :latest / unsigned / foreign pods - each must be denied by the expected control
 	./scripts/ci/policy-smoke-tests.sh $(NS)
 
 .PHONY: demo-exec

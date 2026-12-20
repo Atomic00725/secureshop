@@ -557,8 +557,14 @@ jobs:
             fi
             sleep 5
           done
-      - name: Policy smoke tests (unsafe workloads must be rejected)
-        run: bash scripts/ci/policy-smoke-tests.sh secureshop-staging
+      - name: Policy smoke tests (unsafe workloads must be rejected by the expected control)
+        run: |
+          # Pod Security "restricted" + Kyverno, as in staging and production
+          bash scripts/ci/policy-smoke-tests.sh secureshop-staging
+          # Kyverno alone (no Pod Security labels): the second layer must hold by itself
+          kubectl create namespace policy-smoke
+          kubectl label namespace policy-smoke secureshop.io/policy=enforced
+          bash scripts/ci/policy-smoke-tests.sh policy-smoke
       - name: Deploy SecureShop with Helm (signed images by digest)
         run: |
           kubectl -n secureshop-staging create secret generic secureshop-secrets \
