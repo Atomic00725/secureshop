@@ -1,0 +1,63 @@
+# Unit tests for deploy/monitoring/prometheusrules.yaml (run by CI, job "iac").
+# CI extracts .spec of the PrometheusRule into rules.yaml next to this file.
+rule_files: [rules.yaml]
+evaluation_interval: 30s
+tests:
+  # The very first shell in a pod: the falcosidekick series is born at 1.
+  - interval: 30s
+    input_series:
+      - series: 'falcosecurity_falcosidekick_falco_events_total{rule="Shell Spawned in SecureShop Workload",priority_raw="critical",k8s_ns_name="secureshop-staging",k8s_pod_name="postgres-0"}'
+        values: '_x10 1x20'
+      - series: 'up{job="falco-falcosidekick"}'
+        values: '1x40'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: FalcoShellInSecureShopContainer
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: FalcoShellInSecureShopContainer
+        exp_alerts:
+          - exp_labels: {severity: critical, category: security, source: falco, rule: "Shell Spawned in SecureShop Workload", k8s_ns_name: secureshop-staging, k8s_pod_name: postgres-0}
+            exp_annotations:
+              summary: "Shell spawned in secureshop-staging/postgres-0"
+              description: 'Falco saw an interactive shell in a SecureShop container. Check the "Falco alerts" panel in the SecureShop / Security overview dashboard for the user and command line.'
+              runbook_url: https://github.com/Atomic00725/secureshop/blob/main/docs/runbooks.md#falco-shell-in-container
+      # quiet again once the event is older than the window
+      - eval_time: 14m
+        alertname: FalcoShellInSecureShopContainer
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: FalcoNotReporting
+        exp_alerts: []
+  # A second shell later on an existing series is caught by increase().
+  - interval: 1m
+    input_series:
+      - series: 'falcosecurity_falcosidekick_falco_events_total{rule="Shell Spawned in SecureShop Workload",priority_raw="critical",k8s_ns_name="secureshop-staging",k8s_pod_name="postgres-0"}'
+        values: '1x20 2x10'
+      - series: 'kyverno_admission_requests_total{request_allowed="false",resource_kind="Pod",resource_namespace="secureshop-staging"}'
+        values: '_x5 1x10'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: FalcoShellInSecureShopContainer
+        exp_alerts: []
+      - eval_time: 22m
+        alertname: FalcoShellInSecureShopContainer
+        exp_alerts:
+          - exp_labels: {severity: critical, category: security, source: falco, rule: "Shell Spawned in SecureShop Workload", k8s_ns_name: secureshop-staging, k8s_pod_name: postgres-0}
+            exp_annotations:
+              summary: "Shell spawned in secureshop-staging/postgres-0"
+              description: 'Falco saw an interactive shell in a SecureShop container. Check the "Falco alerts" panel in the SecureShop / Security overview dashboard for the user and command line.'
+              runbook_url: https://github.com/Atomic00725/secureshop/blob/main/docs/runbooks.md#falco-shell-in-container
+      - eval_time: 7m
+        alertname: KyvernoAdmissionDenied
+        exp_alerts:
+          - exp_labels: {severity: warning, category: security, source: kyverno, resource_kind: Pod, resource_namespace: secureshop-staging}
+            exp_annotations:
+              summary: "Kyverno blocked a Pod in secureshop-staging"
+              runbook_url: https://github.com/Atomic00725/secureshop/blob/main/docs/runbooks.md#kyverno-admission-denied
+      - eval_time: 15m
+        alertname: FalcoNotReporting
+        exp_alerts:
+          - exp_labels: {severity: warning, category: security, source: falco}
+            exp_annotations:
+              summary: Falco or falcosidekick metrics are missing - runtime detection may be blind

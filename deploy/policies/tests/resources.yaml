@@ -1,0 +1,113 @@
+# Fixtures for `kyverno test deploy/policies/tests`.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: good-deployment
+  namespace: secureshop-staging
+spec:
+  selector: {matchLabels: {app: good}}
+  template:
+    metadata: {labels: {app: good}}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: app
+          image: ghcr.io/atomic00725/secureshop/products@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 256Mi}
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: root-pod
+  namespace: secureshop-staging
+spec:
+  containers:
+    - name: app
+      image: postgres:17-alpine
+      securityContext:
+        runAsUser: 0
+      resources:
+        requests: {cpu: 50m, memory: 64Mi}
+        limits: {memory: 256Mi}
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: privileged-pod
+  namespace: secureshop-staging
+spec:
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+  containers:
+    - name: app
+      image: postgres:17-alpine
+      securityContext:
+        privileged: true
+        allowPrivilegeEscalation: true
+      resources:
+        requests: {cpu: 50m, memory: 64Mi}
+        limits: {memory: 256Mi}
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: latest-tag-pod
+  namespace: secureshop-staging
+spec:
+  containers:
+    - name: app
+      image: nginx:latest
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: untagged-first-party-pod
+  namespace: secureshop-staging
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/atomic00725/secureshop/orders:main
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: untrusted-registry-pod
+  namespace: secureshop-staging
+spec:
+  containers:
+    - name: app
+      image: docker.io/attacker/cryptominer:1.0
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: hostpath-pod
+  namespace: secureshop-staging
+spec:
+  hostNetwork: true
+  containers:
+    - name: app
+      image: postgres:17-alpine
+  volumes:
+    - name: root
+      hostPath: {path: /}
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: no-limits-pod
+  namespace: secureshop-staging
+spec:
+  containers:
+    - name: app
+      image: postgres:17-alpine

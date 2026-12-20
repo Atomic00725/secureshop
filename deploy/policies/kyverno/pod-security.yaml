@@ -1,0 +1,155 @@
+# Pod hardening rules (Kyverno CEL ValidatingPolicies, policies.kyverno.io/v1).
+# They apply to namespaces labelled secureshop.io/policy=enforced and, through
+# autogen, to the Deployments/StatefulSets/Jobs that create pods, so an unsafe
+# manifest is rejected at `kubectl apply` / Argo CD sync time.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-run-as-non-root
+  annotations:
+    policies.kyverno.io/title: Require non-root containers
+    policies.kyverno.io/category: Pod Security
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/description: >-
+      Every container must set runAsNonRoot=true (directly or via the pod
+      securityContext) and must not run as UID 0.
+spec:
+  validationActions: [Deny]
+  autogen:
+    podControllers:
+      controllers: [deployments, statefulsets, daemonsets, jobs, cronjobs]
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        secureshop.io/policy: enforced
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  variables:
+    - name: containers
+      expression: "object.spec.containers + object.spec.?initContainers.orValue([])"
+    - name: podNonRoot
+      expression: "object.spec.?securityContext.?runAsNonRoot.orValue(false)"
+    - name: podUser
+      expression: "object.spec.?securityContext.?runAsUser.orValue(-1)"
+  validations:
+    - expression: >-
+        variables.containers.all(c,
+          c.?securityContext.?runAsNonRoot.orValue(variables.podNonRoot) == true)
+      message: "Containers must run as non-root: set securityContext.runAsNonRoot=true."
+    - expression: >-
+        variables.containers.all(c,
+          c.?securityContext.?runAsUser.orValue(variables.podUser) != 0)
+      message: "Containers must not run as UID 0 (root)."
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: restrict-privileges
+  annotations:
+    policies.kyverno.io/title: Disallow privileged containers and privilege escalation
+    policies.kyverno.io/category: Pod Security
+    policies.kyverno.io/severity: high
+spec:
+  validationActions: [Deny]
+  autogen:
+    podControllers:
+      controllers: [deployments, statefulsets, daemonsets, jobs, cronjobs]
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        secureshop.io/policy: enforced
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  variables:
+    - name: containers
+      expression: "object.spec.containers + object.spec.?initContainers.orValue([])"
+  validations:
+    - expression: >-
+        variables.containers.all(c, c.?securityContext.?privileged.orValue(false) == false)
+      message: "Privileged containers are not allowed."
+    - expression: >-
+        variables.containers.all(c,
+          c.?securityContext.?allowPrivilegeEscalation.orValue(true) == false)
+      message: "Containers must set securityContext.allowPrivilegeEscalation=false."
+    - expression: >-
+        variables.containers.all(c,
+          c.?securityContext.?capabilities.?drop.orValue([]).exists(cap, cap == 'ALL'))
+      message: "Containers must drop ALL capabilities (securityContext.capabilities.drop: [ALL])."
+    - expression: >-
+        variables.containers.all(c,
+          c.?securityContext.?capabilities.?add.orValue([]).all(cap, cap == 'NET_BIND_SERVICE'))
+      message: "Only NET_BIND_SERVICE may be added to a container's capabilities."
+    - expression: >-
+        object.spec.?securityContext.?seccompProfile.?type.orValue('') in ['RuntimeDefault', 'Localhost'] ||
+        variables.containers.all(c,
+          c.?securityContext.?seccompProfile.?type.orValue('') in ['RuntimeDefault', 'Localhost'])
+      message: "A RuntimeDefault (or Localhost) seccomp profile is required."
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-readonly-root-filesystem
+  annotations:
+    policies.kyverno.io/title: Require a read-only root filesystem
+    policies.kyverno.io/category: Pod Security
+    policies.kyverno.io/severity: medium
+spec:
+  validationActions: [Deny]
+  autogen:
+    podControllers:
+      controllers: [deployments, statefulsets, daemonsets, jobs, cronjobs]
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        secureshop.io/policy: enforced
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  validations:
+    - expression: >-
+        (object.spec.containers + object.spec.?initContainers.orValue([])).all(c,
+          c.?securityContext.?readOnlyRootFilesystem.orValue(false) == true)
+      message: "Containers must set securityContext.readOnlyRootFilesystem=true (mount an emptyDir for scratch space)."
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: disallow-host-access
+  annotations:
+    policies.kyverno.io/title: Disallow host namespaces, ports and hostPath volumes
+    policies.kyverno.io/category: Pod Security
+    policies.kyverno.io/severity: high
+spec:
+  validationActions: [Deny]
+  autogen:
+    podControllers:
+      controllers: [deployments, statefulsets, daemonsets, jobs, cronjobs]
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        secureshop.io/policy: enforced
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  validations:
+    - expression: >-
+        !object.spec.?hostNetwork.orValue(false) &&
+        !object.spec.?hostPID.orValue(false) &&
+        !object.spec.?hostIPC.orValue(false)
+      message: "hostNetwork, hostPID and hostIPC must not be used."
+    - expression: "object.spec.?volumes.orValue([]).all(v, !has(v.hostPath))"
+      message: "hostPath volumes are not allowed."
+    - expression: >-
+        (object.spec.containers + object.spec.?initContainers.orValue([])).all(c,
+          c.?ports.orValue([]).all(p, p.?hostPort.orValue(0) == 0))
+      message: "hostPort is not allowed."

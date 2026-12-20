@@ -1,0 +1,11 @@
+apiVersion: v2
+name: secureshop
+description: SecureShop microservices (products, orders, frontend, PostgreSQL), hardened by default
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+kubeVersion: ">=1.30.0-0"
+home: https://github.com/Atomic00725/secureshop
+sources:
+  - https://github.com/Atomic00725/secureshop
+keywords: [devsecops, demo]

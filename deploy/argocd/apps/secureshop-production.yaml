@@ -1,0 +1,33 @@
+# SecureShop production: chart from main + signed image digests from env/production.
+# CI (or the promote workflow) writes the digests; Argo CD applies them.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: secureshop-production
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  finalizers: [resources-finalizer.argocd.argoproj.io]
+spec:
+  project: secureshop
+  sources:
+    - repoURL: https://github.com/Atomic00725/secureshop.git
+      targetRevision: main
+      path: deploy/helm/secureshop
+      helm:
+        releaseName: secureshop
+        valueFiles:
+          - values-production.yaml
+          - $env/production/images.yaml
+    - repoURL: https://github.com/Atomic00725/secureshop.git
+      targetRevision: env/production
+      ref: env
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: secureshop-production
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}   # changes only arrive via the approved promote workflow
+    syncOptions: [ServerSideApply=true, PruneLast=true]
+    retry:
+      limit: 5
+      backoff: {duration: 10s, factor: 2, maxDuration: 3m}

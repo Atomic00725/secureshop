@@ -1,0 +1,26 @@
+# Guardrails for everything Argo CD deploys for SecureShop: one source repo,
+# known destinations, and no cluster-scoped resources except the policies.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: secureshop
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  description: SecureShop application, policies and monitoring add-ons
+  sourceRepos:
+    - https://github.com/Atomic00725/secureshop.git
+  destinations:
+    - {server: https://kubernetes.default.svc, namespace: secureshop-staging}
+    - {server: https://kubernetes.default.svc, namespace: secureshop-production}
+    - {server: https://kubernetes.default.svc, namespace: monitoring}
+    - {server: https://kubernetes.default.svc, namespace: kyverno}
+  clusterResourceWhitelist:
+    - {group: policies.kyverno.io, kind: ValidatingPolicy}
+    - {group: policies.kyverno.io, kind: ImageValidatingPolicy}
+  namespaceResourceBlacklist:
+    - {group: "", kind: ResourceQuota}
+    - {group: "", kind: LimitRange}
+  orphanedResources:
+    warn: true

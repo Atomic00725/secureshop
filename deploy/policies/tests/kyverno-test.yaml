@@ -1,0 +1,59 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: secureshop-policies
+policies:
+  - ../kyverno/pod-security.yaml
+  - ../kyverno/images.yaml
+resources:
+  - resources.yaml
+variables: values.yaml
+results:
+  - policy: require-run-as-non-root
+    resources: [good-deployment]
+    kind: Deployment
+    result: pass
+  - policy: require-run-as-non-root
+    resources: [root-pod]
+    kind: Pod
+    result: fail
+  - policy: restrict-privileges
+    resources: [privileged-pod]
+    kind: Pod
+    result: fail
+  - policy: restrict-privileges
+    resources: [good-deployment]
+    kind: Deployment
+    result: pass
+  - policy: require-pinned-images
+    resources: [latest-tag-pod, untagged-first-party-pod]
+    kind: Pod
+    result: fail
+  - policy: require-pinned-images
+    resources: [good-deployment]
+    kind: Deployment
+    result: pass
+  - policy: restrict-image-registries
+    resources: [untrusted-registry-pod, latest-tag-pod]
+    kind: Pod
+    result: fail
+  - policy: restrict-image-registries
+    resources: [good-deployment]
+    kind: Deployment
+    result: pass
+  - policy: disallow-host-access
+    resources: [hostpath-pod]
+    kind: Pod
+    result: fail
+  - policy: require-readonly-root-filesystem
+    resources: [root-pod]
+    kind: Pod
+    result: fail
+  - policy: require-resource-limits
+    resources: [no-limits-pod]
+    kind: Pod
+    result: fail
+  - policy: require-resource-limits
+    resources: [good-deployment]
+    kind: Deployment
+    result: pass

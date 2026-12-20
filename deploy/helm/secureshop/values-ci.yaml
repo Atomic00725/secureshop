@@ -1,0 +1,13 @@
+# Ephemeral kind cluster in CI (.github/workflows/ci.yml, job "dast"): secrets
+# from a throwaway Kubernetes Secret, frontend exposed on a NodePort that the
+# kind config maps to localhost:8080 for OWASP ZAP.
+products: {replicas: 1}
+orders: {replicas: 1}
+frontend:
+  replicas: 1
+  service: {type: NodePort, nodePort: 30080}
+podDisruptionBudget: {enabled: false}
+secrets:
+  provider: existingSecret
+networkPolicy:
+  monitoringNamespace: monitoring

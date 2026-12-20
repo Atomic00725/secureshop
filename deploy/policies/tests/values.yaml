@@ -1,0 +1,11 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Value
+metadata:
+  name: values
+namespaceSelector:
+  - name: secureshop-staging
+    labels:
+      secureshop.io/policy: enforced
+  - name: secureshop-production
+    labels:
+      secureshop.io/policy: enforced

@@ -1,0 +1,83 @@
+# Alerts on security signals from the platform (the SLO alerts for the app
+# itself ship with the Helm chart: templates/monitoring.yaml).
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: secureshop-runtime-security
+  labels:
+    app.kubernetes.io/part-of: secureshop
+spec:
+  groups:
+    - name: secureshop.falco
+      # Pattern used below: `(increase(c[w]) > 0) or (c unless c offset w)`.
+      # A counter series is born at 1 on its first event, which increase()
+      # alone reports as 0 - and the very first shell would never alert.
+      rules:
+        - alert: FalcoShellInSecureShopContainer
+          # Fires on `kubectl exec ... -- sh` into any SecureShop pod. The API
+          # images are distroless (no shell), so this is break-glass or intrusion.
+          expr: |
+            sum by (k8s_ns_name, k8s_pod_name, rule) (
+              (increase(falcosecurity_falcosidekick_falco_events_total{rule="Shell Spawned in SecureShop Workload"}[5m]) > 0)
+              or
+            (falcosecurity_falcosidekick_falco_events_total{rule="Shell Spawned in SecureShop Workload"} unless falcosecurity_falcosidekick_falco_events_total{rule="Shell Spawned in SecureShop Workload"} offset 5m)
+            ) > 0
+          labels: {severity: critical, category: security, source: falco}
+          annotations:
+            summary: "Shell spawned in {{ $labels.k8s_ns_name }}/{{ $labels.k8s_pod_name }}"
+            description: >-
+              Falco saw an interactive shell in a SecureShop container. Check the
+              "Falco alerts" panel in the SecureShop / Security overview dashboard
+              for the user and command line.
+            runbook_url: https://github.com/Atomic00725/secureshop/blob/main/docs/runbooks.md#falco-shell-in-container
+        - alert: FalcoCriticalEvent
+          expr: |
+            sum by (k8s_ns_name, k8s_pod_name, rule) (
+              (increase(falcosecurity_falcosidekick_falco_events_total{priority_raw=~"critical|alert|emergency", rule!="Shell Spawned in SecureShop Workload"}[5m]) > 0)
+              or
+            (falcosecurity_falcosidekick_falco_events_total{priority_raw=~"critical|alert|emergency", rule!="Shell Spawned in SecureShop Workload"} unless falcosecurity_falcosidekick_falco_events_total{priority_raw=~"critical|alert|emergency", rule!="Shell Spawned in SecureShop Workload"} offset 5m)
+            ) > 0
+          labels: {severity: critical, category: security, source: falco}
+          annotations:
+            summary: "Falco: {{ $labels.rule }} ({{ $labels.k8s_ns_name }}/{{ $labels.k8s_pod_name }})"
+            runbook_url: https://github.com/Atomic00725/secureshop/blob/main/docs/runbooks.md#falco-critical-event
+        - alert: FalcoSuspiciousActivity
+          expr: |
+            sum by (k8s_ns_name, rule) (
+              (increase(falcosecurity_falcosidekick_falco_events_total{priority_raw=~"error|warning", k8s_ns_name=~"secureshop-.*"}[10m]) > 0)
+              or
+            (falcosecurity_falcosidekick_falco_events_total{priority_raw=~"error|warning", k8s_ns_name=~"secureshop-.*"} unless falcosecurity_falcosidekick_falco_events_total{priority_raw=~"error|warning", k8s_ns_name=~"secureshop-.*"} offset 10m)
+            ) > 0
+          labels: {severity: warning, category: security, source: falco}
+          annotations:
+            summary: "Falco: {{ $labels.rule }} in {{ $labels.k8s_ns_name }}"
+        - alert: FalcoNotReporting
+          # Detection is only as good as the sensor: alert if it disappears.
+          expr: absent(up{job=~".*falco.*"} == 1)
+          for: 10m
+          labels: {severity: warning, category: security, source: falco}
+          annotations:
+            summary: Falco or falcosidekick metrics are missing - runtime detection may be blind
+    - name: secureshop.kyverno
+      rules:
+        - alert: KyvernoAdmissionDenied
+          # Something tried to run a root, privileged, :latest, foreign or
+          # unsigned workload. Expected during the demo, suspicious otherwise.
+          expr: |
+            sum by (resource_namespace, resource_kind) (
+              (increase(kyverno_admission_requests_total{request_allowed="false"}[10m]) > 0)
+              or
+            (kyverno_admission_requests_total{request_allowed="false"} unless kyverno_admission_requests_total{request_allowed="false"} offset 10m)
+            ) > 0
+          labels: {severity: warning, category: security, source: kyverno}
+          annotations:
+            summary: "Kyverno blocked a {{ $labels.resource_kind }} in {{ $labels.resource_namespace }}"
+            runbook_url: https://github.com/Atomic00725/secureshop/blob/main/docs/runbooks.md#kyverno-admission-denied
+        - alert: KyvernoAdmissionControllerDown
+          # With failurePolicy Fail nothing can be deployed while Kyverno is down;
+          # with Ignore, policies silently stop applying. Either way: page.
+          expr: absent(up{job=~"kyverno-svc-metrics|kyverno.*admission.*"} == 1)
+          for: 5m
+          labels: {severity: critical, category: security, source: kyverno}
+          annotations:
+            summary: Kyverno admission controller metrics are missing

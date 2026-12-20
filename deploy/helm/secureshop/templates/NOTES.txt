@@ -1,0 +1,6 @@
+SecureShop {{ .Chart.AppVersion }} deployed to namespace {{ .Release.Namespace }}.
+
+  kubectl -n {{ .Release.Namespace }} port-forward svc/frontend 8080:8080
+  open http://localhost:8080
+
+Secrets provider: {{ .Values.secrets.provider }}

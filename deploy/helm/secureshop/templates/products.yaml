@@ -1,0 +1,99 @@
+{{- $ctx := dict "name" "products" "root" . -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: products
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "secureshop.labels" . | nindent 4 }}
+    app.kubernetes.io/name: products
+    app.kubernetes.io/component: api
+spec:
+  replicas: {{ .Values.products.replicas }}
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels:
+      {{- include "secureshop.selectorLabels" $ctx | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "secureshop.labels" . | nindent 8 }}
+        app.kubernetes.io/name: {{ $ctx.name }}
+        app.kubernetes.io/component: api
+      {{- if eq .Values.secrets.provider "vault" }}
+      annotations:
+        {{- include "secureshop.vaultAnnotations" (dict "root" . "role" "products" "secrets" (list (dict "file" "db-password" "path" "db" "key" "password"))) | nindent 8 }}
+      {{- end }}
+    spec:
+      serviceAccountName: products
+      restartPolicy: Always
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    {{- include "secureshop.selectorLabels" $ctx | nindent 20 }}
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- include "secureshop.podSecurityContext" (dict "uid" 65532) | nindent 8 }}
+      containers:
+        - name: products
+          image: {{ include "secureshop.image" .Values.images.products }}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - {name: DB_HOST, value: postgres}
+            - {name: DB_NAME, value: {{ .Values.database.name | quote }}}
+            - {name: DB_USER, value: {{ .Values.database.user | quote }}}
+            - {name: DB_PASSWORD_FILE, value: /vault/secrets/db-password}
+            - {name: LOG_LEVEL, value: {{ .Values.products.logLevel | quote }}}
+            - {name: SEED_DATA, value: {{ .Values.products.seedData | quote }}}
+          startupProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.products.resources | nindent 12 }}
+          securityContext:
+            {{- include "secureshop.containerSecurityContext" . | nindent 12 }}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            {{- include "secureshop.secretVolumeMounts" . | nindent 12 }}
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 16Mi}
+        {{- include "secureshop.secretVolumes" (dict "root" . "files" (list "db-password")) | nindent 8 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: products
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "secureshop.labels" . | nindent 4 }}
+    app.kubernetes.io/name: products
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "secureshop.selectorLabels" $ctx | nindent 4 }}
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http

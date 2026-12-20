@@ -1,0 +1,42 @@
+# Only images built and signed by this repository's CI workflow may run.
+# CI signs every image keyless with Cosign: the Fulcio certificate binds the
+# signature to the GitHub Actions OIDC identity of .github/workflows/ci.yml,
+# and the signature is recorded in the Rekor transparency log (inclusion proof
+# is part of the Sigstore bundle, so verification needs no online lookup).
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: verify-secureshop-image-signatures
+  annotations:
+    policies.kyverno.io/title: Verify Cosign keyless signatures
+    policies.kyverno.io/category: Supply Chain
+    policies.kyverno.io/severity: critical
+spec:
+  validationActions: [Deny]
+  failurePolicy: Fail
+  webhookConfiguration:
+    timeoutSeconds: 20
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        secureshop.io/policy: enforced
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  matchImageReferences:
+    - glob: "ghcr.io/atomic00725/secureshop/*"
+  attestors:
+    - name: ci
+      cosign:
+        keyless:
+          identities:
+            - issuer: https://token.actions.githubusercontent.com
+              subjectRegExp: '(?i)^https://github\.com/atomic00725/secureshop/\.github/workflows/ci\.yml@refs/heads/.+$'
+        # No ctlog override: the Sigstore public-good trusted root (TUF) is
+        # used, which covers the Rekor log Cosign v3 bundles are written to.
+  validations:
+    - expression: >-
+        images.containers.map(image, verifyImageSignatures(image, [attestors.ci])).all(e, e > 0)
+      message: "Image is not signed by the SecureShop CI workflow (Cosign keyless)."

@@ -1,0 +1,77 @@
+{{- if .Values.monitoring.serviceMonitor.enabled }}
+{{- range $svc := list "products" "orders" }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ $svc }}
+  namespace: {{ $.Release.Namespace }}
+  labels: {{- include "secureshop.labels" $ | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $svc }}
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: {{ $.Values.monitoring.serviceMonitor.interval }}
+{{- end }}
+{{- end }}
+{{- if .Values.monitoring.prometheusRule.enabled }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: secureshop-slos
+  namespace: {{ $.Release.Namespace }}
+  labels: {{- include "secureshop.labels" . | nindent 4 }}
+spec:
+  groups:
+    - name: secureshop.availability
+      rules:
+        - alert: SecureShopHighErrorRate
+          expr: |
+            sum by (namespace, service) (rate(http_requests_total{namespace="{{ .Release.Namespace }}", status="5xx"}[5m]))
+              /
+            sum by (namespace, service) (rate(http_requests_total{namespace="{{ .Release.Namespace }}"}[5m])) > 0.05
+          for: 5m
+          labels: {severity: critical, team: secureshop}
+          annotations:
+            summary: "{{`{{ $labels.service }}`}} 5xx ratio above 5%"
+            description: "More than 5% of requests to {{`{{ $labels.service }}`}} in {{`{{ $labels.namespace }}`}} fail."
+        - alert: SecureShopHighLatencyP95
+          expr: |
+            histogram_quantile(0.95,
+              sum by (le, namespace, service) (rate(http_request_duration_seconds_bucket{namespace="{{ .Release.Namespace }}"}[5m]))) > 0.5
+          for: 10m
+          labels: {severity: warning, team: secureshop}
+          annotations:
+            summary: "{{`{{ $labels.service }}`}} p95 latency above 500ms"
+        - alert: SecureShopTargetDown
+          expr: up{namespace="{{ .Release.Namespace }}"} == 0
+          for: 5m
+          labels: {severity: critical, team: secureshop}
+          annotations:
+            summary: "{{`{{ $labels.service }}`}} metrics endpoint is down"
+        - alert: SecureShopPodRestarting
+          expr: increase(kube_pod_container_status_restarts_total{namespace="{{ .Release.Namespace }}"}[15m]) > 3
+          labels: {severity: warning, team: secureshop}
+          annotations:
+            summary: "{{`{{ $labels.pod }}`}} restarted more than 3 times in 15m"
+    - name: secureshop.security
+      rules:
+        - alert: SecureShopOrderRejectionSpike
+          # Many rejected orders in a short window often means enumeration,
+          # fuzzing or a stuffing attempt against the public API.
+          expr: sum by (namespace) (rate(secureshop_orders_rejected_total{namespace="{{ .Release.Namespace }}"}[5m])) > 2
+          for: 5m
+          labels: {severity: warning, team: secureshop, category: security}
+          annotations:
+            summary: "Unusual rate of rejected orders in {{`{{ $labels.namespace }}`}}"
+        - alert: SecureShopClientErrorSpike
+          expr: sum by (namespace, service) (rate(http_requests_total{namespace="{{ .Release.Namespace }}", status="4xx"}[5m])) > 5
+          for: 5m
+          labels: {severity: warning, team: secureshop, category: security}
+          annotations:
+            summary: "High 4xx rate on {{`{{ $labels.service }}`}} (possible scanning)"
+{{- end }}

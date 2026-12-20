@@ -1,0 +1,105 @@
+# Supply-chain rules for container images.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-pinned-images
+  annotations:
+    policies.kyverno.io/title: Disallow ':latest' and require digests for first-party images
+    policies.kyverno.io/category: Supply Chain
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/description: >-
+      Mutable tags make deployments non-reproducible and let a registry
+      compromise swap the code that runs. Every image needs an explicit tag
+      other than 'latest'; SecureShop's own images must be pinned by digest.
+spec:
+  validationActions: [Deny]
+  autogen:
+    podControllers:
+      controllers: [deployments, statefulsets, daemonsets, jobs, cronjobs]
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        secureshop.io/policy: enforced
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  variables:
+    - name: images
+      expression: "(object.spec.containers + object.spec.?initContainers.orValue([])).map(c, c.image)"
+  validations:
+    - expression: >-
+        variables.images.all(img, img.contains('@sha256:') ||
+          (img.split('/')[img.split('/').size() - 1].contains(':') && !img.endsWith(':latest')))
+      message: "Images must use an explicit tag other than ':latest' (or a digest)."
+    - expression: >-
+        variables.images.all(img,
+          !img.startsWith('ghcr.io/atomic00725/secureshop/') || img.contains('@sha256:'))
+      message: "SecureShop images must be referenced by digest (ghcr.io/atomic00725/secureshop/<svc>@sha256:...)."
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: restrict-image-registries
+  annotations:
+    policies.kyverno.io/title: Only allow images from trusted registries
+    policies.kyverno.io/category: Supply Chain
+    policies.kyverno.io/severity: high
+spec:
+  validationActions: [Deny]
+  autogen:
+    podControllers:
+      controllers: [deployments, statefulsets, daemonsets, jobs, cronjobs]
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        secureshop.io/policy: enforced
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  variables:
+    - name: allowedPrefixes
+      # first-party images, the official PostgreSQL image, and the Vault Agent sidecar
+      expression: >-
+        ['ghcr.io/atomic00725/secureshop/', 'docker.io/library/postgres:', 'postgres:',
+         'docker.io/hashicorp/vault:', 'hashicorp/vault:']
+  validations:
+    - expression: >-
+        (object.spec.containers + object.spec.?initContainers.orValue([])).all(c,
+          variables.allowedPrefixes.exists(p, c.image.startsWith(p)))
+      messageExpression: >-
+        'Image registry not allowed: ' + (object.spec.containers + object.spec.?initContainers.orValue([])).filter(c,
+          !variables.allowedPrefixes.exists(p, c.image.startsWith(p))).map(c, c.image).join(', ')
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-resource-limits
+  annotations:
+    policies.kyverno.io/title: Require CPU/memory requests and a memory limit
+    policies.kyverno.io/category: Resilience
+    policies.kyverno.io/severity: medium
+spec:
+  validationActions: [Deny]
+  autogen:
+    podControllers:
+      controllers: [deployments, statefulsets, daemonsets, jobs, cronjobs]
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        secureshop.io/policy: enforced
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  validations:
+    - expression: >-
+        object.spec.containers.all(c,
+          has(c.resources) && has(c.resources.requests) &&
+          'cpu' in c.resources.requests && 'memory' in c.resources.requests &&
+          has(c.resources.limits) && 'memory' in c.resources.limits)
+      message: "Containers must set resources.requests.cpu, resources.requests.memory and resources.limits.memory."

@@ -1,0 +1,14 @@
+# Staging overrides (Argo CD app secureshop-staging). Image digests come from
+# the env/staging branch written by CI after the DAST gate passes.
+products: {replicas: 1}
+orders: {replicas: 1}
+frontend: {replicas: 1}
+podDisruptionBudget: {enabled: false}
+secrets:
+  provider: vault
+  vault:
+    kvPath: secureshop/data/staging
+    rolePrefix: secureshop-staging
+monitoring:
+  serviceMonitor: {enabled: true}
+  prometheusRule: {enabled: true}

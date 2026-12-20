@@ -1,0 +1,16 @@
+# Production overrides (Argo CD app secureshop-production). Digests come from
+# the env/production branch, promoted manually behind a GitHub Environment
+# approval (.github/workflows/promote.yml).
+products: {replicas: 2, seedData: true}
+orders: {replicas: 2}
+frontend: {replicas: 2}
+secrets:
+  provider: vault
+  vault:
+    kvPath: secureshop/data/production
+    rolePrefix: secureshop-production
+database:
+  storage: 5Gi
+monitoring:
+  serviceMonitor: {enabled: true}
+  prometheusRule: {enabled: true}
