@@ -37,7 +37,7 @@ export function createFakeProducts() {
   };
 }
 
-export async function startTestServer(pool) {
+export async function startTestServer(pool, { rateLimitPerMinute = 1000 } = {}) {
   const store = createOrderStore(pool);
   await store.migrate();
   const app = createApp({
@@ -45,6 +45,7 @@ export async function startTestServer(pool) {
     products: createFakeProducts(),
     payments: createPaymentGateway('test-payment-key'),
     logger: pino({ level: 'silent' }),
+    rateLimitPerMinute,
   });
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');

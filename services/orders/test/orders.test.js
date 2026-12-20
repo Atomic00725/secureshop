@@ -131,3 +131,25 @@ describe('observability', () => {
     assert.match(body, /http_requests_total\{handler="\/api\/orders",method="POST",status="2xx"\}/);
   });
 });
+
+describe('hardening', () => {
+  it('sends security headers and hides the framework', async () => {
+    const res = await fetch(`${baseUrl}/healthz`);
+    assert.equal(res.headers.get('x-powered-by'), null);
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+    assert.match(res.headers.get('content-security-policy') ?? '', /default-src 'self'/);
+  });
+
+  it('rate-limits the public API per client', async () => {
+    const limited = await startTestServer(pool, { rateLimitPerMinute: 3 });
+    try {
+      const statuses = [];
+      for (let i = 0; i < 4; i += 1) {
+        statuses.push((await fetch(`${limited.baseUrl}/api/orders`)).status);
+      }
+      assert.deepEqual(statuses, [200, 200, 200, 429]);
+    } finally {
+      limited.server.close();
+    }
+  });
+});

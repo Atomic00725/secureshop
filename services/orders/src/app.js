@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 
 import express from 'express';
+import { rateLimit } from 'express-rate-limit';
+import helmet from 'helmet';
 import _ from 'lodash';
 import { pinoHttp } from 'pino-http';
 
@@ -106,9 +108,14 @@ function parseId(raw) {
   return id;
 }
 
-export function createApp({ store, products, payments, logger }) {
+export function createApp({ store, products, payments, logger, rateLimitPerMinute = 120 }) {
   const app = express();
   const metrics = createMetrics();
+
+  // Don't advertise the framework; nginx in front is the only proxy hop.
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1);
+  app.use(helmet());
 
   app.use(
     pinoHttp({
@@ -131,6 +138,19 @@ export function createApp({ store, products, payments, logger }) {
   });
 
   app.use(express.json({ limit: '10kb' }));
+
+  // Per-client budget for the public API (CodeQL js/missing-rate-limiting).
+  // nginx rate-limits at the edge too; this also covers in-cluster callers.
+  app.use(
+    '/api/orders',
+    rateLimit({
+      windowMs: 60_000,
+      limit: rateLimitPerMinute,
+      standardHeaders: 'draft-8',
+      legacyHeaders: false,
+      message: { error: 'too many requests' },
+    }),
+  );
 
   app.get('/healthz', (req, res) => res.json({ status: 'ok' }));
 
