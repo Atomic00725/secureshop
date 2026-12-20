@@ -10,7 +10,9 @@
 10049	IGNORE	Non-storable / storable content (informational cacheability)
 10109	IGNORE	Modern Web Application (informational)
 10104	IGNORE	User Agent Fuzzer (informational)
-90004	WARN	Cross-Origin-Resource-Policy / Spectre site isolation headers
+# 90004 comes from the pscanrulesBeta add-on, which zap-baseline.py installs at
+# startup: a scan that cannot download add-ons does not run it.
+90004	FAIL	Insufficient Site Isolation Against Spectre (COEP / COOP / CORP headers)
 40012	FAIL	Cross Site Scripting (Reflected)
 40014	FAIL	Cross Site Scripting (Persistent)
 40018	FAIL	SQL Injection
