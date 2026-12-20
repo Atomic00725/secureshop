@@ -1,0 +1,17 @@
+# Kyverno 1.20: CEL ValidatingPolicy / ImageValidatingPolicy engine.
+admissionController:
+  replicas: 1
+  serviceMonitor:
+    enabled: true
+backgroundController:
+  serviceMonitor:
+    enabled: true
+reportsController:
+  serviceMonitor:
+    enabled: true
+cleanupController:
+  serviceMonitor:
+    enabled: true
+# Ships Kyverno's Grafana dashboard as a ConfigMap (picked up by the sidecar).
+grafana:
+  enabled: true

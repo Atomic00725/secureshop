@@ -1,0 +1,54 @@
+# Grafana Alloy ships every pod's stdout (app JSON logs, Falco alerts, Vault
+# audit log, Kyverno decisions) to Loki via the Kubernetes API.
+controller:
+  type: deployment
+  replicas: 1
+alloy:
+  configMap:
+    create: true
+    content: |
+      discovery.kubernetes "pods" {
+        role = "pod"
+      }
+
+      discovery.relabel "pods" {
+        targets = discovery.kubernetes.pods.targets
+        rule {
+          source_labels = ["__meta_kubernetes_namespace"]
+          target_label  = "namespace"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_name"]
+          target_label  = "pod"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_container_name"]
+          target_label  = "container"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+          target_label  = "app"
+        }
+      }
+
+      loki.source.kubernetes "pods" {
+        targets    = discovery.relabel.pods.output
+        forward_to = [loki.process.secureshop.receiver]
+      }
+
+      // Promote the JSON "level" field of SecureShop/Falco logs to a label.
+      loki.process "secureshop" {
+        stage.json {
+          expressions = { level = "level", priority = "priority" }
+        }
+        stage.labels {
+          values = { level = "", priority = "" }
+        }
+        forward_to = [loki.write.default.receiver]
+      }
+
+      loki.write "default" {
+        endpoint {
+          url = "http://loki-gateway.monitoring.svc.cluster.local/loki/api/v1/push"
+        }
+      }

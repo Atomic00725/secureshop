@@ -1,0 +1,16 @@
+server:
+  service:
+    type: NodePort
+    nodePortHttps: 30443
+configs:
+  cm:
+    # Hide the "exec" terminal in the UI; changes go through git, not shells.
+    exec.enabled: false
+    admin.enabled: true
+  params:
+    # Reconcile from git every minute (no webhook in a local lab).
+    timeout.reconciliation: 60s
+dex:
+  enabled: false
+notifications:
+  enabled: false

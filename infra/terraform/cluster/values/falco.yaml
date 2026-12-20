@@ -1,0 +1,73 @@
+# Falco: syscall-level runtime threat detection (modern eBPF probe).
+driver:
+  kind: modern_ebpf
+tty: true
+
+falco:
+  json_output: true
+  json_include_output_property: true
+  priority: notice
+
+# Prometheus metrics incl. per-rule match counters -> Grafana + alerts.
+metrics:
+  enabled: true
+  interval: 1m
+  rulesCountersEnabled: true
+serviceMonitor:
+  create: true
+
+# Forward alerts to Loki too (searchable next to the app logs).
+falcosidekick:
+  enabled: true
+  # falcosecurity_falcosidekick_falco_events_total{rule,priority_raw,k8s_ns_name,k8s_pod_name}
+  serviceMonitor:
+    enabled: true
+  config:
+    loki:
+      hostport: http://loki-gateway.monitoring.svc.cluster.local
+      minimumpriority: notice
+
+customRules:
+  secureshop-rules.yaml: |-
+    - list: secureshop_namespaces
+      items: [secureshop-staging, secureshop-production]
+
+    - rule: Shell Spawned in SecureShop Workload
+      desc: >
+        A shell started inside a SecureShop container. The API images are
+        distroless and contain no shell at all, so any shell is either a
+        break-glass session (kubectl exec into postgres) or an intrusion.
+      condition: >
+        spawned_process and container and shell_procs
+        and k8s.ns.name in (secureshop_namespaces)
+      output: >
+        Shell in SecureShop container (user=%user.name ns=%k8s.ns.name pod=%k8s.pod.name
+        container=%container.name image=%container.image.repository cmdline=%proc.cmdline
+        parent=%proc.pname terminal=%proc.tty)
+      priority: CRITICAL
+      tags: [secureshop, container, shell, mitre_execution, T1059]
+
+    - rule: Unexpected Outbound Connection from SecureShop API
+      desc: >
+        The APIs only talk to each other, PostgreSQL and DNS inside the
+        cluster. A connection to a public address suggests exfiltration or a
+        reverse shell (NetworkPolicies should also block it).
+      condition: >
+        outbound and container and k8s.ns.name in (secureshop_namespaces)
+        and not fd.snet in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8")
+      output: >
+        Outbound connection from SecureShop (pod=%k8s.pod.name ns=%k8s.ns.name
+        connection=%fd.name proc=%proc.cmdline image=%container.image.repository)
+      priority: WARNING
+      tags: [secureshop, network, mitre_exfiltration, T1041]
+
+    - rule: Write Below Binary Dir in SecureShop Workload
+      desc: Something tried to modify executables inside a SecureShop container.
+      condition: >
+        open_write and container and k8s.ns.name in (secureshop_namespaces)
+        and (fd.directory in (/bin, /sbin, /usr/bin, /usr/sbin, /usr/local/bin) or fd.name startswith /app/)
+      output: >
+        Write to binary/app dir in SecureShop (file=%fd.name pod=%k8s.pod.name
+        proc=%proc.cmdline image=%container.image.repository)
+      priority: ERROR
+      tags: [secureshop, filesystem, mitre_persistence]
