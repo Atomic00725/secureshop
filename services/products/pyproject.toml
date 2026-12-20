@@ -1,0 +1,20 @@
+[project]
+name = "secureshop-products"
+version = "1.0.0"
+requires-python = ">=3.13"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+# E/F/W pyflakes+pycodestyle, I isort, B bugbear, UP pyupgrade,
+# S = flake8-bandit security rules (S608 flags SQL built from strings).
+select = ["E", "F", "W", "I", "B", "UP", "S", "BLE", "SLF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]

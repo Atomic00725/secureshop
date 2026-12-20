@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SecureShop</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <h1>SecureShop</h1>
+      <p class="tagline">Security gear, shipped through a secured pipeline.</p>
+    </header>
+
+    <main>
+      <section aria-labelledby="catalogue-title">
+        <div class="section-head">
+          <h2 id="catalogue-title">Catalogue</h2>
+          <form id="search-form" role="search">
+            <label for="search-input" class="visually-hidden">Search products</label>
+            <input id="search-input" name="q" type="search" maxlength="100" placeholder="Search products" />
+            <button type="submit">Search</button>
+            <button type="button" id="search-reset" class="secondary">Reset</button>
+          </form>
+        </div>
+        <p id="catalogue-status" role="status"></p>
+        <ul id="product-list" class="product-grid"></ul>
+      </section>
+
+      <section aria-labelledby="order-title" class="order-panel">
+        <h2 id="order-title">Place an order</h2>
+        <form id="order-form">
+          <label>Product
+            <select id="order-product" name="productId" required></select>
+          </label>
+          <label>Quantity
+            <input id="order-quantity" name="quantity" type="number" min="1" max="10" value="1" required />
+          </label>
+          <label>Email
+            <input id="order-email" name="email" type="email" maxlength="254" autocomplete="email" required />
+          </label>
+          <label class="inline">
+            <input id="order-giftwrap" name="giftWrap" type="checkbox" /> Gift wrap
+          </label>
+          <button type="submit">Order</button>
+        </form>
+        <p id="order-status" role="status"></p>
+      </section>
+
+      <section aria-labelledby="recent-title">
+        <h2 id="recent-title">Recent orders</h2>
+        <ul id="order-list" class="order-list"></ul>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Demo application for the SecureShop DevSecOps pipeline.</p>
+    </footer>
+  </body>
+</html>

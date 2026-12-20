@@ -1,0 +1,33 @@
+# secrets / local state
+.secrets/
+*.env
+.env*
+!.env.example
+*.pem
+*.key
+kubeconfig*
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl.bak
+crash.log
+*.tfplan
+
+# build / tooling
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage/
+.venv/
+reports/
+*.sarif
+sbom*.json
+*.tar
+
+# editors
+.idea/
+.vscode/
+.DS_Store

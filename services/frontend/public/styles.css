@@ -1,0 +1,38 @@
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --text: #1c2430;
+  --muted: #5b6573;
+  --accent: #1f6feb;
+  --border: #d9dee5;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+body { margin: 0; }
+main { max-width: 1080px; margin: 0 auto; padding: 1.5rem; display: grid; gap: 2rem; }
+h1, h2, h3 { margin: 0 0 0.5rem; }
+
+.site-header { background: #0d1b2a; color: #fff; padding: 1.5rem; text-align: center; }
+.tagline { margin: 0; color: #c7d2e0; }
+.site-footer { text-align: center; color: var(--muted); padding: 2rem 1rem; font-size: 0.9rem; }
+
+.section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; }
+form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.order-panel form { flex-direction: column; align-items: stretch; max-width: 420px; }
+label { display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; }
+label.inline { flex-direction: row; align-items: center; font-weight: 400; }
+
+input, select, button { font: inherit; padding: 0.45rem 0.6rem; border-radius: 6px; border: 1px solid var(--border); }
+button { background: var(--accent); color: #fff; border-color: var(--accent); cursor: pointer; }
+button.secondary { background: var(--surface); color: var(--text); border-color: var(--border); }
+
+.product-grid { list-style: none; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.product-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; }
+.description { color: var(--muted); min-height: 2.5rem; }
+.price { font-size: 1.2rem; font-weight: 700; margin: 0.25rem 0; }
+.stock { color: var(--muted); margin: 0; }
+.order-list { padding-left: 1.2rem; }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
