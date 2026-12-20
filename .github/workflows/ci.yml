@@ -58,7 +58,7 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0          # full history: a secret deleted from HEAD still leaks
           persist-credentials: false
@@ -76,11 +76,11 @@ jobs:
             git file:///repo --results=verified --fail --no-update
       - name: Upload SARIF
         if: (success() || failure()) && hashFiles('reports/gitleaks.sarif') != ''
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           sarif_file: reports/gitleaks.sarif
           category: gitleaks
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         if: success() || failure()
         with:
           name: reports-secrets
@@ -111,10 +111,10 @@ jobs:
       DB_USER: secureshop
       DB_PASSWORD: ci-throwaway-password
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.13"
           cache: pip
@@ -129,7 +129,7 @@ jobs:
           ruff format --check .
       - name: Pytest
         run: pytest --cov=app --cov-report=term --cov-report=xml:coverage.xml --cov-fail-under=85 --junitxml=junit.xml
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         if: success() || failure()
         with:
           name: test-results-products
@@ -162,10 +162,10 @@ jobs:
       DB_USER: secureshop
       DB_PASSWORD: ci-throwaway-password
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: "22"
           cache: npm
@@ -185,7 +185,7 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
       - name: Semgrep (registry rulesets + custom rules in .semgrep/)
@@ -198,11 +198,11 @@ jobs:
         run: python3 scripts/ci/semgrep_gate.py reports/semgrep.json
       - name: Upload SARIF
         if: (success() || failure()) && hashFiles('reports/semgrep.sarif') != ''
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           sarif_file: reports/semgrep.sarif
           category: semgrep
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         if: success() || failure()
         with:
           name: reports-semgrep
@@ -217,7 +217,7 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
       - name: Trivy filesystem scan (lockfiles)
@@ -246,11 +246,11 @@ jobs:
         run: npx --yes snyk@1 test --all-projects --severity-threshold=high
       - name: Upload SARIF
         if: (success() || failure()) && hashFiles('reports/trivy-fs.sarif') != ''
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           sarif_file: reports/trivy-fs.sarif
           category: trivy-fs
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         if: success() || failure()
         with:
           name: reports-sca
@@ -265,7 +265,7 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
       - name: Render Helm chart (every environment)
@@ -344,17 +344,17 @@ jobs:
           done
       - name: Upload SARIF (Checkov)
         if: (success() || failure()) && hashFiles('reports/results_sarif.sarif') != ''
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           sarif_file: reports/results_sarif.sarif
           category: checkov
       - name: Upload SARIF (Trivy config)
         if: (success() || failure()) && hashFiles('reports/trivy-config.sarif') != ''
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           sarif_file: reports/trivy-config.sarif
           category: trivy-config
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         if: success() || failure()
         with:
           name: reports-iac
@@ -375,12 +375,12 @@ jobs:
       matrix:
         service: [products, orders, frontend]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
       - name: Build (not pushed - only scanned images get published)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: services/${{ matrix.service }}
           tags: secureshop/${{ matrix.service }}:ci
@@ -402,25 +402,30 @@ jobs:
       - name: SBOM (Syft, SPDX + CycloneDX)
         if: success() || failure()
         run: |
-          docker run --rm -u "$(id -u):$(id -g)" -v "$RUNNER_TEMP:/work" "$SYFT_IMAGE" docker-archive:/work/image.tar \
+          # Syft runs as the runner user; its image has no writable /tmp, so
+          # unpack the image archive under the mounted work dir instead.
+          mkdir -p "$RUNNER_TEMP/syft-tmp"
+          docker run --rm -u "$(id -u):$(id -g)" -v "$RUNNER_TEMP:/work" \
+            -e TMPDIR=/work/syft-tmp -e SYFT_CACHE_DIR=/work/syft-tmp/cache -e SYFT_CHECK_FOR_APP_UPDATE=false \
+            "$SYFT_IMAGE" docker-archive:/work/image.tar \
             -o spdx-json=/work/sbom.spdx.json -o cyclonedx-json=/work/sbom.cdx.json
           cp "$RUNNER_TEMP/sbom.spdx.json" "reports/sbom-${{ matrix.service }}.spdx.json"
           cp "$RUNNER_TEMP/sbom.cdx.json" "reports/sbom-${{ matrix.service }}.cdx.json"
           echo "$(jq '.packages | length' "$RUNNER_TEMP/sbom.spdx.json") packages in the ${{ matrix.service }} SBOM" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload SARIF
         if: (success() || failure()) && hashFiles(format('reports/trivy-image-{0}.sarif', matrix.service)) != ''
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           sarif_file: reports/trivy-image-${{ matrix.service }}.sarif
           category: trivy-image-${{ matrix.service }}
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         if: success() || failure()
         with:
           name: reports-image-${{ matrix.service }}
           path: reports/
           if-no-files-found: ignore
       - name: Keep the scanned image for the publish job
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
           name: image-${{ matrix.service }}
           path: |
@@ -443,11 +448,11 @@ jobs:
       matrix:
         service: [products, orders, frontend]
     steps:
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         with:
           name: image-${{ matrix.service }}
           path: ${{ runner.temp }}/image
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -478,7 +483,7 @@ jobs:
             --certificate-identity "https://github.com/${GITHUB_WORKFLOW_REF}" > /dev/null
           echo "Signed and verified \`$REF\`" >> "$GITHUB_STEP_SUMMARY"
       - name: GitHub build provenance (SLSA)
-        uses: actions/attest-build-provenance@v3
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
         with:
           subject-name: ${{ steps.push.outputs.repo }}
           subject-digest: ${{ steps.push.outputs.digest }}
@@ -487,7 +492,7 @@ jobs:
         run: |
           mkdir -p digests
           echo "${{ steps.push.outputs.digest }}" > "digests/${{ matrix.service }}"
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
           name: digest-${{ matrix.service }}
           path: digests/
@@ -504,10 +509,10 @@ jobs:
       packages: read
       security-events: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         with:
           pattern: digest-*
           path: digests
@@ -575,12 +580,15 @@ jobs:
           echo "rc=$?" >> "$GITHUB_OUTPUT"
       - name: OWASP ZAP API scan (active, products OpenAPI)
         id: zap_api
+        # Throttled below the nginx rate limit (20 r/s): 429 pages that all look
+        # alike make ZAP report false-positive SQL injections.
         if: success() || failure()
         run: |
           set +e
           docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" "$ZAP_IMAGE" \
             zap-api-scan.py -t http://localhost:8080/api/products/openapi.json -f openapi \
-            -c rules.tsv -I -r zap-api.html -J zap-api.json -w zap-api.md
+            -c rules.tsv -I -r zap-api.html -J zap-api.json -w zap-api.md \
+            -z "-config scanner.threadPerHost=1 -config scanner.delayInMs=60"
           echo "rc=$?" >> "$GITHUB_OUTPUT"
       - name: Convert ZAP results to SARIF
         if: success() || failure()
@@ -591,11 +599,11 @@ jobs:
           cat zap/zap-baseline.md zap/zap-api.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
       - name: Upload SARIF
         if: (success() || failure()) && hashFiles('reports/zap.sarif') != ''
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           sarif_file: reports/zap.sarif
           category: zap
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         if: success() || failure()
         with:
           name: reports-dast
@@ -628,10 +636,10 @@ jobs:
     permissions:
       contents: write   # push the env/staging branch (main stays protected)
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         with:
           pattern: digest-*
           path: ${{ runner.temp }}/digests
@@ -645,10 +653,10 @@ jobs:
     needs: [secrets, test-products, test-orders, semgrep, sca, iac, image, publish, dast]
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         with:
           pattern: reports-*
           path: reports

@@ -4,3 +4,5 @@ deploy/helm/*/templates/
 node_modules/
 docs/
 reports/
+# Deliberately non-compliant fixtures for the Kyverno policy tests.
+deploy/policies/tests/

@@ -1,10 +1,13 @@
 # Dependabot keeps every dependency channel patched: app libraries, base
 # images (incl. digests), scanner images used in workflows, Actions, Terraform.
+# cooldown: version updates wait 7 days after a release (most hijacked
+# packages are caught and yanked within that window); security updates don't.
 version: 2
 updates:
   - package-ecosystem: pip
     directory: /services/products
     schedule: {interval: weekly, day: monday}
+    cooldown: {default-days: 7}
     groups:
       python-minor: {update-types: [minor, patch]}
     labels: [dependencies, security]
@@ -12,6 +15,7 @@ updates:
   - package-ecosystem: npm
     directory: /services/orders
     schedule: {interval: weekly, day: monday}
+    cooldown: {default-days: 7}
     groups:
       npm-minor: {update-types: [minor, patch]}
     labels: [dependencies, security]
@@ -19,11 +23,13 @@ updates:
   - package-ecosystem: docker
     directories: [/services/products, /services/orders, /services/frontend]
     schedule: {interval: weekly, day: tuesday}
+    cooldown: {default-days: 7}
     labels: [dependencies, containers]
 
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: weekly, day: wednesday}
+    cooldown: {default-days: 7}
     groups:
       actions: {patterns: ["*"]}
     labels: [dependencies, ci]
@@ -31,4 +37,5 @@ updates:
   - package-ecosystem: terraform
     directories: [/infra/terraform/cluster, /infra/terraform/vault]
     schedule: {interval: monthly}
+    cooldown: {default-days: 7}
     labels: [dependencies, infra]
