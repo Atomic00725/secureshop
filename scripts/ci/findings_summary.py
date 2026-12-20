@@ -24,7 +24,9 @@ def main(root: str) -> None:
     rows = []
     for path in sorted(glob.glob(os.path.join(root, "**", "*.sarif"), recursive=True)):
         counts = sarif_counts(path)
-        rows.append((os.path.basename(path), counts["error"], counts["warning"], counts["note"]))
+        rows.append(
+            (os.path.basename(path), counts["error"], counts["warning"], counts["note"])
+        )
     if not rows:
         print("\n_No SARIF reports were produced._")
         return

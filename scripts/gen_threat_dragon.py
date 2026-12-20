@@ -52,9 +52,30 @@ ELEMENTS = [
     ("payment", "actor", "Payment provider", 1180, 120, {}),
     ("frontend", "process", "Frontend (nginx)", 330, 250, {"isWebApplication": True}),
     ("products", "process", "Products API", 620, 160, {"isWebApplication": True}),
-    ("orders", "process", "Orders API", 620, 380, {"isWebApplication": True, "handlesCardPayment": True}),
-    ("postgres", "store", "PostgreSQL", 900, 270, {"storesCredentials": False, "isEncrypted": False}),
-    ("vault", "store", "Vault (KV v2)", 900, 520, {"storesCredentials": True, "isEncrypted": True}),
+    (
+        "orders",
+        "process",
+        "Orders API",
+        620,
+        380,
+        {"isWebApplication": True, "handlesCardPayment": True},
+    ),
+    (
+        "postgres",
+        "store",
+        "PostgreSQL",
+        900,
+        270,
+        {"storesCredentials": False, "isEncrypted": False},
+    ),
+    (
+        "vault",
+        "store",
+        "Vault (KV v2)",
+        900,
+        520,
+        {"storesCredentials": True, "isEncrypted": True},
+    ),
     ("k8s", "process", "Kubernetes API + Kyverno", 330, 560, {}),
     ("argocd", "process", "Argo CD", 620, 640, {}),
     ("falco", "process", "Falco (eBPF)", 900, 700, {}),
@@ -122,7 +143,11 @@ def parse_threats() -> dict[str, list[dict]]:
                 "id": cid(tid),
                 "title": f"{tid}: {threat[:80]}",
                 "status": STATUS[state],
-                "severity": "High" if tid in HIGH else "Low" if tid in LOW else "Medium",
+                "severity": "High"
+                if tid in HIGH
+                else "Low"
+                if tid in LOW
+                else "Medium",
                 "type": categories[0],
                 "description": f"{threat}\n\nSTRIDE: {', '.join(categories)}",
                 "mitigation": f"{mitigation}\n\nVerified by: {verified}\nStatus: {status}",
@@ -150,17 +175,32 @@ def node(key, shape, label, x, y, extra, threats):
     if shape == "actor":
         data["providesAuthentication"] = False
     if shape == "process":
-        data.update({"privilegeLevel": "", "isWebApplication": False, "handlesCardPayment": False,
-                     "handlesGoodsOrServices": key in {"orders", "products"}})
+        data.update(
+            {
+                "privilegeLevel": "",
+                "isWebApplication": False,
+                "handlesCardPayment": False,
+                "handlesGoodsOrServices": key in {"orders", "products"},
+            }
+        )
     if shape == "store":
-        data.update({"isALog": False, "isEncrypted": False, "isSigned": False,
-                     "storesCredentials": False, "storesInventory": key == "postgres"})
+        data.update(
+            {
+                "isALog": False,
+                "isEncrypted": False,
+                "isSigned": False,
+                "storesCredentials": False,
+                "storesInventory": key == "postgres",
+            }
+        )
     data.update(extra)
     return {
         "position": {"x": x, "y": y},
         "size": {"width": size[0], "height": size[1]},
-        "attrs": {"text": {"text": label},
-                  "body": {"stroke": "#333333", "strokeWidth": 1.5, "strokeDasharray": None}},
+        "attrs": {
+            "text": {"text": label},
+            "body": {"stroke": "#333333", "strokeWidth": 1.5, "strokeDasharray": None},
+        },
         "visible": True,
         "shape": shape,
         "zIndex": 1,
@@ -172,8 +212,15 @@ def node(key, shape, label, x, y, extra, threats):
 def flow(src, dst, label, public, threats):
     return {
         "shape": "flow",
-        "attrs": {"line": {"stroke": "#333333", "strokeWidth": 1.5, "strokeDasharray": None,
-                           "targetMarker": {"name": "block"}, "sourceMarker": {"name": ""}}},
+        "attrs": {
+            "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": None,
+                "targetMarker": {"name": "block"},
+                "sourceMarker": {"name": ""},
+            }
+        },
         "width": 200,
         "height": 100,
         "zIndex": 10,
@@ -207,16 +254,27 @@ def boundary(name, x, y, w, h):
         "shape": "trust-boundary-box",
         "zIndex": -1,
         "id": cid(f"boundary:{name}"),
-        "data": {"type": "tm.Boundary", "name": name, "description": "",
-                 "isTrustBoundary": True, "hasOpenThreats": False},
+        "data": {
+            "type": "tm.Boundary",
+            "name": name,
+            "description": "",
+            "isTrustBoundary": True,
+            "hasOpenThreats": False,
+        },
     }
 
 
 def main() -> None:
     threats = parse_threats()
     cells = [boundary(*b) for b in BOUNDARIES]
-    cells += [node(k, s, lbl, x, y, extra, threats.get(k, [])) for k, s, lbl, x, y, extra in ELEMENTS]
-    cells += [flow(s, d, lbl, pub, threats.get(f"flow:{s}>{d}", [])) for s, d, lbl, pub in FLOWS]
+    cells += [
+        node(k, s, lbl, x, y, extra, threats.get(k, []))
+        for k, s, lbl, x, y, extra in ELEMENTS
+    ]
+    cells += [
+        flow(s, d, lbl, pub, threats.get(f"flow:{s}>{d}", []))
+        for s, d, lbl, pub in FLOWS
+    ]
     total = sum(len(v) for v in threats.values())
     model = {
         "version": VERSION,
@@ -228,15 +286,17 @@ def main() -> None:
         },
         "detail": {
             "contributors": [],
-            "diagrams": [{
-                "id": 0,
-                "title": "SecureShop data flow (STRIDE)",
-                "diagramType": "STRIDE",
-                "placeholder": "New STRIDE diagram description",
-                "thumbnail": "./public/content/images/thumbnail.stride.jpg",
-                "version": VERSION,
-                "cells": cells,
-            }],
+            "diagrams": [
+                {
+                    "id": 0,
+                    "title": "SecureShop data flow (STRIDE)",
+                    "diagramType": "STRIDE",
+                    "placeholder": "New STRIDE diagram description",
+                    "thumbnail": "./public/content/images/thumbnail.stride.jpg",
+                    "version": VERSION,
+                    "cells": cells,
+                }
+            ],
             "diagramTop": 1,
             "reviewer": "",
             "threatTop": total,

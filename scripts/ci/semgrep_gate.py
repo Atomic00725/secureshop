@@ -12,14 +12,18 @@ import sys
 def main(path: str) -> int:
     with open(path, encoding="utf-8") as handle:
         report = json.load(handle)
-    blocking = [r for r in report.get("results", []) if r["extra"].get("severity") == "ERROR"]
+    blocking = [
+        r for r in report.get("results", []) if r["extra"].get("severity") == "ERROR"
+    ]
     others = len(report.get("results", [])) - len(blocking)
     for result in blocking:
         print(
             f"::error file={result['path']},line={result['start']['line']},"
             f"title=Semgrep {result['check_id'].split('.')[-1]}::{result['extra']['message'].strip()}"
         )
-    print(f"Semgrep: {len(blocking)} blocking (ERROR) finding(s), {others} non-blocking.")
+    print(
+        f"Semgrep: {len(blocking)} blocking (ERROR) finding(s), {others} non-blocking."
+    )
     return 1 if blocking else 0
 
 

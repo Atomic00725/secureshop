@@ -54,7 +54,9 @@ def convert(reports: list[str]) -> dict:
                         "id": rule_id,
                         "name": re.sub(r"\W+", "", alert.get("alert", rule_id).title()),
                         "shortDescription": {"text": alert.get("alert", rule_id)},
-                        "fullDescription": {"text": strip_html(alert.get("desc"))[:1000]},
+                        "fullDescription": {
+                            "text": strip_html(alert.get("desc"))[:1000]
+                        },
                         "help": {"text": strip_html(alert.get("solution"))[:1000]},
                         "properties": {
                             "security-severity": RISK_TO_SCORE.get(risk, "0.0"),
@@ -73,7 +75,9 @@ def convert(reports: list[str]) -> dict:
                         {
                             "ruleId": rule_id,
                             "level": RISK_TO_LEVEL.get(risk, "note"),
-                            "message": {"text": f"{alert.get('alert')} at {uri} ({detail})"},
+                            "message": {
+                                "text": f"{alert.get('alert')} at {uri} ({detail})"
+                            },
                             "locations": [
                                 {
                                     "physicalLocation": {

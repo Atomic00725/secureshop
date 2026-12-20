@@ -21,6 +21,7 @@ import json
 import mimetypes
 import os
 import sys
+import urllib.parse
 import urllib.request
 import uuid
 
@@ -32,18 +33,25 @@ SCAN_TYPES = [
     ("trivy-image-*.json", "Trivy Scan"),
     ("pip-audit.json", "pip-audit Scan"),
     ("npm-audit.json", "NPM Audit v7+ Scan"),
-    ("results_sarif.sarif", "SARIF"),          # Checkov
+    ("results_sarif.sarif", "SARIF"),  # Checkov
     ("trivy-config.sarif", "SARIF"),
     ("zap-baseline.json", "ZAP Scan"),
     ("zap-api.json", "ZAP Scan"),
 ]
 
 
-def multipart(fields: dict[str, str], file_field: str, file_path: str) -> tuple[bytes, str]:
+def multipart(
+    fields: dict[str, str], file_field: str, file_path: str
+) -> tuple[bytes, str]:
     boundary = uuid.uuid4().hex
     lines: list[bytes] = []
     for name, value in fields.items():
-        lines += [f"--{boundary}".encode(), f'Content-Disposition: form-data; name="{name}"'.encode(), b"", str(value).encode()]
+        lines += [
+            f"--{boundary}".encode(),
+            f'Content-Disposition: form-data; name="{name}"'.encode(),
+            b"",
+            str(value).encode(),
+        ]
     mime = mimetypes.guess_type(file_path)[0] or "application/octet-stream"
     with open(file_path, "rb") as handle:
         content = handle.read()
@@ -59,6 +67,20 @@ def multipart(fields: dict[str, str], file_field: str, file_path: str) -> tuple[
     return b"\r\n".join(lines), f"multipart/form-data; boundary={boundary}"
 
 
+def check_url(url: str) -> str | None:
+    """Return an error message unless url is https:// (or http:// to loopback).
+
+    The API token travels in a header, so plain HTTP to another host would leak
+    it; any other scheme (file://, ftp://) is never a DefectDojo server.
+    """
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme == "https" and parts.hostname:
+        return None
+    if parts.scheme == "http" and parts.hostname in {"localhost", "127.0.0.1", "::1"}:
+        return None
+    return f"DEFECTDOJO_URL must be an https:// URL (http:// only for localhost), got {parts.scheme or 'no'} scheme"
+
+
 def upload(url: str, token: str, fields: dict[str, str], report: str) -> dict:
     body, content_type = multipart(fields, "file", report)
     request = urllib.request.Request(
@@ -67,12 +89,17 @@ def upload(url: str, token: str, fields: dict[str, str], report: str) -> dict:
         method="POST",
         headers={"Authorization": f"Token {token}", "Content-Type": content_type},
     )
-    with urllib.request.urlopen(request, timeout=120) as response:  # noqa: S310 - URL is operator-provided
+    # The URL comes from the DEFECTDOJO_URL repository variable (operator-controlled)
+    # and its scheme was checked by check_url() before any upload.
+    # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
+    with urllib.request.urlopen(request, timeout=120) as response:
         return json.loads(response.read() or b"{}")
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--reports", default="reports")
     parser.add_argument("--product", default="SecureShop")
     parser.add_argument("--product-type", default="Web Applications")
@@ -82,14 +109,22 @@ def main() -> int:
     parser.add_argument("--branch", default="")
     args = parser.parse_args()
 
-    url, token = os.environ.get("DEFECTDOJO_URL", ""), os.environ.get("DEFECTDOJO_TOKEN", "")
+    url, token = (
+        os.environ.get("DEFECTDOJO_URL", ""),
+        os.environ.get("DEFECTDOJO_TOKEN", ""),
+    )
     if not url or not token:
         print("DEFECTDOJO_URL / DEFECTDOJO_TOKEN not set; skipping import.")
         return 0
+    if error := check_url(url):
+        print(f"::error::{error}")
+        return 1
 
     imported = 0
     for pattern, scan_type in SCAN_TYPES:
-        for report in sorted(glob.glob(os.path.join(args.reports, "**", pattern), recursive=True)):
+        for report in sorted(
+            glob.glob(os.path.join(args.reports, "**", pattern), recursive=True)
+        ):
             fields = {
                 "scan_type": scan_type,
                 "product_name": args.product,
@@ -108,7 +143,9 @@ def main() -> int:
             }
             try:
                 result = upload(url, token, fields, report)
-                print(f"imported {report} as '{scan_type}' -> test {result.get('test_id', '?')}")
+                print(
+                    f"imported {report} as '{scan_type}' -> test {result.get('test_id', '?')}"
+                )
                 imported += 1
             except Exception as exc:  # noqa: BLE001 - report and continue with other files
                 print(f"::warning::DefectDojo import failed for {report}: {exc}")
