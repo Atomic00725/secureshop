@@ -32,12 +32,32 @@ function maskEmail(email) {
   return `${local[0]}***@${domain}`;
 }
 
+// Keys that let a deep merge walk into Object.prototype. Rejected before any
+// merge as defence in depth on top of a patched lodash (docs/findings.md F-03).
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const MAX_OPTIONS_DEPTH = 4;
+
+function assertSafeKeys(value, depth = 0) {
+  if (value === null || typeof value !== 'object') {
+    return;
+  }
+  if (depth >= MAX_OPTIONS_DEPTH) {
+    throw new HttpError(400, 'options are nested too deeply');
+  }
+  for (const key of Object.keys(value)) {
+    if (FORBIDDEN_KEYS.has(key)) {
+      throw new HttpError(400, 'options contain a forbidden key');
+    }
+    assertSafeKeys(value[key], depth + 1);
+  }
+}
+
 function parseOrderOptions(rawOptions) {
   if (rawOptions !== undefined && (typeof rawOptions !== 'object' || rawOptions === null)) {
     throw new HttpError(400, 'options must be an object');
   }
-  // Merge client options over defaults. lodash 4.17.11's defaultsDeep is
-  // vulnerable to prototype pollution (CVE-2019-10744) -- see docs/findings.md.
+  assertSafeKeys(rawOptions);
+  // Merge client options over defaults (lodash >= 4.17.12 fixes CVE-2019-10744).
   const merged = _.defaultsDeep({}, rawOptions ?? {}, DEFAULT_OPTIONS);
   const method = merged.delivery?.method;
   return {

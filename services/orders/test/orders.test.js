@@ -53,6 +53,23 @@ describe('POST /api/orders', () => {
     assert.deepEqual(order.options, { giftWrap: false, delivery: { method: 'standard' } });
   });
 
+  for (const [name, options] of [
+    ['constructor.prototype', '{"constructor":{"prototype":{"isAdmin":true}}}'],
+    ['__proto__', '{"__proto__":{"isAdmin":true}}'],
+    ['nested __proto__', '{"delivery":{"__proto__":{"isAdmin":true}}}'],
+  ]) {
+    it(`rejects prototype pollution payloads (${name})`, async () => {
+      const body = `{"productId":1,"quantity":1,"email":"a@example.com","options":${options}}`;
+      const res = await fetch(`${baseUrl}/api/orders`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body,
+      });
+      assert.equal(res.status, 400);
+      assert.equal({}.isAdmin, undefined, 'Object.prototype must stay clean');
+    });
+  }
+
   for (const quantity of [0, 11, '2', 1.5, null]) {
     it(`rejects quantity=${JSON.stringify(quantity)}`, async () => {
       const res = await postOrder(baseUrl, { ...validOrder, quantity });
