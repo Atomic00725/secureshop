@@ -245,6 +245,17 @@ Throttling the scan (one thread, 60 ms between requests) removed every 429 and
 the false positive. Raising the limit for the scanner would have weakened the
 control under test.
 
+**A local ZAP scan runs fewer rules than CI.** The fourth CI run warned that the
+frontend sent no `Cross-Origin-Embedder-Policy` (90004). A local scan of the
+same frontend (the `make zap` command: same pinned image, same rule file)
+reported 0 WARN. Rule 90004
+is not in the image: `zap-baseline.py` installs the `pscanrulesBeta` add-on,
+and updates the others, when the scan starts. CI can download them. The local
+sandbox could not, and ZAP scanned without them: 62 passive rules reported
+locally, 68 in CI. So pinning the ZAP image does not pin its rule set, and a
+clean local scan is a lower bound. The CI scan is the gate. A reproducible scan
+would need an image with the add-ons already installed.
+
 ## Other findings
 
 These were not planted. The pipeline found them in code written for this project.
@@ -266,6 +277,7 @@ These were not planted. The pipeline found them in code written for this project
 | Duplicate `app.kubernetes.io/instance` key in every pod template of the Helm chart (Helm would refuse to install it) | kubeconform (`-strict`) | Pod template labels de-duplicated (found before the first commit) |
 | Missing rollout strategy, PDB eviction policy and anti-affinity in the chart | kube-linter | Added to the chart (found before the first commit) |
 | An alert on `increase(falco_events[5m]) > 0` never fires for the **first** shell in a pod: a new counter series starts at 1 | promtool unit tests | `(increase(c[5m]) > 0) or (c unless c offset 5m)` (found before the first commit) |
+| The frontend sent COOP and CORP but no `Cross-Origin-Embedder-Policy`, so the page was not cross-origin isolated (90004) | ZAP baseline, fourth CI run (WARN) | `Cross-Origin-Embedder-Policy: require-corp`. Every subresource is same-origin, so nothing breaks, and Chromium reports `crossOriginIsolated = true`. 90004 is set to FAIL ([`ef556c3`][coep]) |
 
 ## CI runs
 
@@ -273,9 +285,9 @@ These were not planted. The pipeline found them in code written for this project
 | Run | Commit | Result |
 | --- | --- | --- |
 | [CI](https://github.com/Atomic00725/secureshop/actions/runs/50616455723) and [CodeQL](https://github.com/Atomic00725/secureshop/actions/runs/50616455748), first run | `fc16384`, the vulnerable baseline | **Red.** Failed: `secrets` (F-02), `test-products` (F-01), `semgrep` (F-01, F-02, F-04), `sca` (F-03), `iac` (F-04), `image` products and orders (F-04, F-03), `image` frontend (the SBOM bug), CodeQL JavaScript (rate limiting). Publish, DAST and promotion were skipped: nothing was published |
-
 | [CI](https://github.com/Atomic00725/secureshop/actions/runs/50620647683) and [CodeQL](https://github.com/Atomic00725/secureshop/actions/runs/50620647631), second run | `454c318`, the fix commits | CodeQL green in all three languages. CI green except `sca`: pip-audit crashed on a root-owned cache directory (a pipeline bug, fixed in `585c160`). Trivy fs and npm audit reported 0 vulnerabilities. Publish and DAST were skipped because `sca` failed |
 | [CI](https://github.com/Atomic00725/secureshop/actions/runs/50621263549) and [CodeQL](https://github.com/Atomic00725/secureshop/actions/runs/50621263554), third run | `077c105` | **Green**, the first full pass. Every gate passed, and the images were published, signed (keyless) with an SBOM attestation and SLSA provenance, verified by Kyverno at admission in an ephemeral kind cluster, and scanned by ZAP (0 FAIL). Promotion to `env/staging` only runs on `main` |
+| [CI](https://github.com/Atomic00725/secureshop/actions/runs/50622740580) and [CodeQL](https://github.com/Atomic00725/secureshop/actions/runs/50622740540), fourth run | `976e669`, the stricter admission tests | **Green.** In `secureshop-staging`, Pod Security refused the root, privileged and host-network pods, and Kyverno refused the other six. In `policy-smoke`, Kyverno alone refused all nine, each by the expected policy. The baseline pod was admitted in both. ZAP: 0 FAIL and one WARN (90004, fixed in `ef556c3`) |
 
 Later runs: [all CI runs on this branch](https://github.com/Atomic00725/secureshop/actions/workflows/ci.yml?query=branch%3Aclaude%2Fbrave-hamilton-46ynn6).
 <!-- ci-runs:end -->
@@ -289,3 +301,4 @@ Later runs: [all CI runs on this branch](https://github.com/Atomic00725/securesh
 [ci]: https://github.com/Atomic00725/secureshop/commit/1b453ecd2643f513d885aae14c63ccbb27eb88d3
 [sc]: https://github.com/Atomic00725/secureshop/commit/df5200da30b83b3a1ebeff8c4d8708a07ac81362
 [ci2]: https://github.com/Atomic00725/secureshop/commit/585c16064f9a0882bc6ff29d268fd40ca0b2a527
+[coep]: https://github.com/Atomic00725/secureshop/commit/ef556c3ea4c0e264a7d67a24ad500e795871f3a1
