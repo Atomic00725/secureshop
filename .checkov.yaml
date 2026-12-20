@@ -16,7 +16,7 @@ skip-check:
   # Images are pinned by digest, so IfNotPresent is safe and avoids registry
   # round-trips; "Always" only matters for mutable tags.
   - CKV_K8S_15
-  # UIDs come from the upstream images (nginx-unprivileged = 101, postgres
+  # UIDs come from the upstream images (nginx = 101, postgres
   # alpine = 70, distroless nonroot = 65532); all are non-root and enforced by
   # Kyverno + Pod Security "restricted".
   - CKV_K8S_40

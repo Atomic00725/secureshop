@@ -3,9 +3,21 @@
 # git-ignored) and are mounted at /run/secrets/* -- never baked into images.
 name: secureshop
 
+# Same hardening the cluster enforces: read-only root FS, no capabilities,
+# no privilege escalation; writable paths are tmpfs only.
+x-hardened: &hardened
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:size=32m,mode=1777"]
+  restart: unless-stopped
+
 services:
   db:
+    <<: *hardened
     image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    user: "70:70"   # the image's postgres user; skips the root entrypoint path
+    tmpfs: ["/tmp:size=32m,mode=1777", "/var/run/postgresql:size=1m,uid=70,gid=70,mode=0775"]
     environment:
       POSTGRES_DB: secureshop
       POSTGRES_USER: secureshop
@@ -21,6 +33,7 @@ services:
     networks: [backend]
 
   products:
+    <<: *hardened
     build: ./services/products
     image: secureshop/products:dev
     environment:
@@ -34,6 +47,7 @@ services:
     networks: [backend]
 
   orders:
+    <<: *hardened
     build: ./services/orders
     image: secureshop/orders:dev
     environment:
@@ -50,6 +64,7 @@ services:
     networks: [backend]
 
   frontend:
+    <<: *hardened
     build: ./services/frontend
     image: secureshop/frontend:dev
     ports:
