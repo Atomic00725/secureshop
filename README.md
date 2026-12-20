@@ -34,7 +34,7 @@ the pipeline catching each one and the "before → after" of every fix:
 
 ```mermaid
 flowchart LR
-  user([Customer]) -->|HTTP| fe[frontend<br/>nginx-unprivileged]
+  user([Customer]) -->|HTTP| fe[frontend<br/>nginx · non-root]
   subgraph ns[namespace secureshop-ENV · default-deny NetworkPolicies · PSS restricted]
     fe -->|/api/products| products[products<br/>FastAPI · distroless]
     fe -->|/api/orders| orders[orders<br/>Express · distroless]
@@ -124,8 +124,9 @@ first green pipeline run on `main`. CI publishes to
    (linked in [findings](docs/findings.md#ci-runs)) is red: gitleaks finds the
    key, Semgrep and ruff find the SQL injection, Trivy and npm audit find
    lodash, Checkov and Trivy find the root containers. Nothing is published.
-2. **Fix and deploy.** Each fix commit turns its gate green. The images are then
-   signed, verified by Kyverno in an ephemeral kind cluster, scanned by ZAP, and
+2. **Fix and deploy.** One commit per flaw, plus fixes for what the first run
+   found on its own, turn every gate green. The images are then signed,
+   verified by Kyverno in an ephemeral kind cluster, scanned by ZAP, and
    promoted to `env/staging`, which Argo CD syncs.
 3. **Admission control.** `make demo-policies` tries to run a `:latest` image, a
    root container, a privileged pod, an image from a foreign registry and an

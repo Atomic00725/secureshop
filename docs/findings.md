@@ -1,27 +1,30 @@
 # Findings: what each tool caught, and how it was fixed
 
-The first commits of this repository deliberately contain four flaws, so
-every stage of the pipeline has something real to catch. Each flaw was then
-fixed in its own commit, with a regression test or a policy that keeps it fixed.
+The first commits of this repository deliberately contain four flaws (F-01 to
+F-04), so every stage of the pipeline has something real to catch. Each flaw
+was then fixed in its own commit, with a regression test or a policy that
+keeps it fixed.
 
-The evidence below comes from local runs of the same tool versions the
-pipeline uses (`make scan`, `make zap`) and from the CI runs listed at the end.
+The evidence below comes from the first CI run ([CI runs](#ci-runs)) and from
+local runs of the same tool versions the pipeline uses (`make scan`,
+`make zap`). The before and after image scans used the same Trivy database.
 
 ## Summary
 
-| # | Planted flaw | Where | Caught by | Fixed in | Kept fixed by |
+| ID | Planted flaw | Where | Caught by | Fix | Kept fixed by |
 | --- | --- | --- | --- | --- | --- |
-| 1 | SQL injection in product search | `services/products/app/db.py` (`search`) | Semgrep custom rule, ruff S608, CodeQL, ZAP API scan (40018 High) | [fix commits](#ci-runs) | `test_search_is_not_injectable`, Semgrep rule, ZAP rule set to FAIL |
-| 2 | Hardcoded payment API key | `services/orders/src/config.js` | gitleaks (full history), Semgrep custom rule | [fix commits](#ci-runs) | No fallback (the service refuses to start), gitleaks pre-commit + CI, push protection |
-| 3 | Outdated dependency: lodash 4.17.11 (CVE-2019-10744, critical) | `services/orders/package.json` | npm audit, Trivy fs, Trivy image, Dependabot | [fix commits](#ci-runs) | Prototype-pollution regression test, SCA gates |
-| 4 | Containers running as root on fat, mutable base images | `services/*/Dockerfile` | Semgrep `missing-user`, Checkov `CKV_DOCKER_2/3/7`, Trivy config `DS-0002`, Trivy image, Kyverno and Pod Security at admission | [fix commits](#ci-runs) | Distroless/unprivileged images, Kyverno `require-run-as-non-root`, PSS `restricted` |
+| F-01 | SQL injection in product search | `services/products/app/db.py` (`search`) | ruff S608, Semgrep custom rule, ZAP API scan (40018 High). **Not** CodeQL | [`ee7cc9c`][f01] | `test_search_is_not_injectable`, Semgrep rule, ZAP rule set to FAIL |
+| F-02 | Hardcoded payment API key | `services/orders/src/config.js` | gitleaks (full history), Semgrep custom rule | [`09e6cb2`][f02] | No fallback (the service refuses to start), gitleaks pre-commit + CI, push protection |
+| F-03 | Outdated dependency: lodash 4.17.11 (CVE-2019-10744, critical) | `services/orders/package.json` | npm audit, Trivy fs, Trivy image | [`62860d0`][f03] | Prototype-pollution regression tests, SCA gates, Dependabot |
+| F-04 | Containers running as root on fat, mutable base images | `services/*/Dockerfile` | Semgrep `missing-user`, Checkov `CKV_DOCKER_2/3/7`, Trivy config `DS-0002`, Trivy image; Kyverno and Pod Security at admission | [`ac3fbca`][f04] | Distroless / non-root images, Kyverno `require-run-as-non-root`, PSS `restricted` |
 
-The pipeline also found real problems that were **not** planted. They are
-listed in [Other findings](#other-findings).
+The pipeline also found real problems that were **not** planted, including
+two blind spots in the scanners themselves. See
+[Scanner blind spots](#scanner-blind-spots) and [Other findings](#other-findings).
 
 ---
 
-## 1. SQL injection (products API)
+## F-01. SQL injection (products API)
 
 **Flaw.** `GET /api/products/search?q=` interpolated the search term into the SQL text:
 
@@ -37,33 +40,46 @@ GET /api/products/search?q=zz%' UNION SELECT 1, current_user, version(), '', 0, 
 → [{"id": 1, "sku": "secureshop", "name": "PostgreSQL 17.12 on x86_64-pc-linux-musl ...", ...}]
 ```
 
+Stacked queries worked too. psycopg 3 sends a query that has no parameters
+over PostgreSQL's simple query protocol, which accepts several statements, so
+`'; DROP TABLE products; --` dropped the table.
+
 **Caught by:**
 
 | Stage | Tool | Result |
 | --- | --- | --- |
-| Code (local + CI lint) | ruff `S608` (flake8-bandit) | `Possible SQL injection vector through string-based query construction` (`db.py`) |
-| Build / SAST | Semgrep custom rule `secureshop-sql-built-from-strings` (ERROR) | `services/products/app/db.py:93` blocks the build |
-| Build / SAST | CodeQL `py/sql-injection` | Alert in the Security tab, gate on security-severity ≥ 7 |
-| Test / DAST | ZAP API scan, rule 40018 *SQL Injection* (High) | `GET /api/products/search?q='`. The rule is set to FAIL in `.zap/rules.tsv` |
+| Code (pre-commit + CI lint) | ruff `S608` (flake8-bandit) | `app/db.py:94`: *Possible SQL injection vector through string-based query construction*. Fails the `test-products` job |
+| Build / SAST | Semgrep custom rule `secureshop-sql-built-from-strings` (ERROR) | `app/db.py:93`. Fails the `semgrep` job |
+| Build / SAST | CodeQL `security-extended` (Python) | **Missed it**: 0 alerts. See [Scanner blind spots](#scanner-blind-spots) |
+| Test / DAST | ZAP API scan, rule 40018 *SQL Injection* (High) | `GET /api/products/search?q='` in a local scan. The rule is set to FAIL in `.zap/rules.tsv` |
 
-**Lesson.** The registry rule packs (`p/default`, `p/owasp-top-ten`) did **not**
-flag it, because the psycopg 3 `conn.execute(f"...")` pattern is not in them.
-The custom rule in `.semgrep/secureshop.yml` and the dataflow analysis in CodeQL did.
-Keep project-specific rules next to the code.
+**Lesson.** Neither the registry rule packs (`p/default`, `p/owasp-top-ten`)
+nor CodeQL flagged it. A project-specific Semgrep rule, a linter rule and DAST
+did. Keep project rules next to the code, and do not rely on one SAST tool.
 
-**Fix.** Bound parameters, with `LIKE` wildcards escaped so a search for `%`
-is literal:
+**Fix** ([`ee7cc9c`][f01]). The term is a bound parameter, and its `LIKE`
+wildcards are escaped so a search for `%` is literal:
 
 ```python
-pattern = "%" + term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+def escape_like(term: str) -> str:
+    return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+pattern = f"%{escape_like(term)}%"
 conn.execute("... WHERE name ILIKE %s OR description ILIKE %s ORDER BY id", (pattern, pattern))
 ```
 
-**Kept fixed by.** `test_search_is_not_injectable` (tautology and `UNION`
-payloads return nothing), `test_search_treats_wildcards_literally`, the
-Semgrep rule and the ZAP FAIL rule.
+`q` also rejects control characters now. ZAP's API scan sent a NUL byte,
+PostgreSQL refused it, and the endpoint answered 500 instead of 422.
 
-## 2. Hardcoded secret (orders API)
+**Kept fixed by.**
+- `test_search_is_not_injectable`, with four payloads: two tautologies,
+  `UNION` and a stacked `DROP TABLE`. Against the old code all four fail, and
+  the `DROP TABLE` case really drops the table.
+- `test_search_treats_wildcards_literally`, `test_escape_like` and
+  `test_search_rejects_control_characters`.
+- The Semgrep rule and the ZAP FAIL rule.
+
+## F-02. Hardcoded secret (orders API)
 
 **Flaw.** A "temporary" fallback for local development:
 
@@ -79,13 +95,15 @@ working payment key.
 | Stage | Tool | Result |
 | --- | --- | --- |
 | Code (pre-commit) | gitleaks hook with custom rule `secureshop-payment-api-key` | Refuses the commit on a machine with `pre-commit install` |
-| Build | gitleaks over the **full git history** | `services/orders/src/config.js:35` fails the `secrets` job |
+| Build | gitleaks over the **full git history** | `services/orders/src/config.js:35`. Fails the `secrets` job |
 | Build / SAST | Semgrep custom rule `secureshop-hardcoded-payment-key` (ERROR) | `config.js:35` |
-| Build | TruffleHog `--only-verified` | Not reported: the key format is not a known provider, so it cannot be verified. This is why gitleaks carries a custom rule |
+| Build | TruffleHog | Not reported (0 verified, 0 unverified). The key format belongs to no known provider, so TruffleHog has no detector for it. This is why gitleaks carries a custom rule |
 
-**Fix.**
-1. **Rotate first.** The leaked key is revoked. The new key exists only in Vault
-   (`secureshop/<env>/payment`) and reaches the pod as a file written by the Vault Agent.
+**Fix** ([`09e6cb2`][f02]).
+1. **Revoke first.** The key in this repo is made up, but with a real leak
+   the first step is to revoke it at the provider. The live key exists only
+   in Vault (`secureshop/<env>/payment`) and reaches the pod as a file written
+   by the Vault Agent.
 2. Remove the fallback. The service now refuses to start without
    `PAYMENT_API_KEY_FILE` (or `PAYMENT_API_KEY` for tests). A missing secret
    must be a loud failure, never a silent default.
@@ -93,10 +111,14 @@ working payment key.
    un-leak it. `.gitleaksignore` suppresses exactly that one finding by
    fingerprint (commit + file + rule + line). Any *new* occurrence still fails.
 
-**Kept fixed by.** Test `refuses to start without a payment key`; gitleaks in
-pre-commit and CI; GitHub push protection; Semgrep rule.
+**Kept fixed by.**
+- Tests "refuses to start without a payment key" and "reads the payment key
+  from PAYMENT_API_KEY_FILE".
+- gitleaks in pre-commit and CI.
+- GitHub push protection (`scripts/setup-github-protection.sh`).
+- The Semgrep rule.
 
-## 3. Outdated dependency (lodash 4.17.11)
+## F-03. Outdated dependency (lodash 4.17.11)
 
 **Flaw.** `orders` merged client-supplied `options` with `_.defaultsDeep`
 from lodash 4.17.11.
@@ -112,7 +134,7 @@ This polluted `Object.prototype` for the whole process. The next metrics update
 failed with `Added label "isAdmin" is not included in initial labelset` and
 **crashed the service**: one request was enough for a denial of service.
 
-**Caught by** (`npm audit`, Trivy fs, and Trivy image against the built image):
+**Caught by** `npm audit`, Trivy fs, and Trivy image against the built image:
 
 | Advisory | Severity | Fixed in |
 | --- | --- | --- |
@@ -123,14 +145,18 @@ failed with `Added label "isAdmin" is not included in initial labelset` and
 | CVE-2020-28500 ReDoS in `toNumber`/`trim` | MEDIUM | 4.17.21 |
 | CVE-2025-13465 prototype pollution in `unset`/`omit` | MEDIUM | 4.17.23 |
 
-**Fix.** Upgrade to lodash **4.18.1**, and reject `__proto__`, `constructor`
-and `prototype` keys in `options` before merging (defence in depth: the next
-deep-merge bug will not be reachable either).
+**Fix** ([`62860d0`][f03]). Upgrade to lodash **4.18.1**, and reject
+`__proto__`, `constructor` and `prototype` keys in `options` before merging.
+This is defence in depth: the next deep-merge bug will not be reachable either.
+`npm audit` now reports 0 vulnerabilities.
 
-**Kept fixed by.** Test `rejects prototype pollution payloads` (the request
-gets a 400 and `({}).isAdmin` stays `undefined`); SCA gates; Dependabot.
+**Kept fixed by.**
+- Three tests "rejects prototype pollution payloads" (`constructor.prototype`,
+  `__proto__`, nested `__proto__`). The request gets a 400 and `({}).isAdmin`
+  stays `undefined`. They fail against the old code.
+- The SCA gates and Dependabot.
 
-## 4. Root containers on fat base images
+## F-04. Root containers on fat base images
 
 **Flaw.** `FROM python:3.13`, `FROM node:20` and `FROM nginx:latest`, with no
 `USER`, no `HEALTHCHECK`, and `COPY . .` of the whole build context.
@@ -140,7 +166,7 @@ gets a 400 and `({}).isAdmin` stays `undefined`); SCA gates; Dependabot.
 | Stage | Tool | Result |
 | --- | --- | --- |
 | Build / SAST | Semgrep `dockerfile.security.missing-user` (ERROR) | products, orders |
-| Infra scan | Checkov | `CKV_DOCKER_3` (no user) ×3, `CKV_DOCKER_2` (no healthcheck) ×3, `CKV_DOCKER_7` (`latest` tag) |
+| Infra scan | Checkov | 7 failed: `CKV_DOCKER_3` (no user) ×3, `CKV_DOCKER_2` (no healthcheck) ×3, `CKV_DOCKER_7` (`latest` tag) |
 | Infra scan | Trivy config | `DS-0002` (HIGH) ×3: *Specify at least 1 USER command with a non-root user* |
 | Package | Trivy image | See the table below |
 | Deploy | Kyverno `require-run-as-non-root` and Pod Security `restricted` | The pod is refused at admission even if CI were bypassed |
@@ -151,20 +177,73 @@ gets a 400 and `({}).isAdmin` stays `undefined`); SCA gates; Dependabot.
 | orders `node:20` | 1.63 GB | 2,305 (1,743), including lodash | root |
 | frontend `nginx:latest` | 241 MB | 73 (0) | root (master process) |
 
-**Fix.** Multi-stage builds onto minimal, digest-pinned bases. Each has a
-non-root `USER`, a `HEALTHCHECK`, and copies only what the runtime needs:
+**Fix** ([`ac3fbca`][f04]). Multi-stage builds onto minimal, digest-pinned
+bases. Each image has a non-root `USER` and a `HEALTHCHECK`, and copies only
+what the runtime needs:
 
-| Image | Base | Size | HIGH+CRITICAL CVEs | Runs as |
+| Image | Base | Size | HIGH+CRITICAL CVEs (fixable) | Runs as |
 | --- | --- | --- | --- | --- |
-| products | `gcr.io/distroless/python3-debian13:nonroot` | _see CI run_ | _see CI run_ | 65532 |
-| orders | `gcr.io/distroless/nodejs22-debian13:nonroot` | _see CI run_ | _see CI run_ | 65532 |
-| frontend | `nginxinc/nginx-unprivileged:1.29-alpine` | _see CI run_ | _see CI run_ | 101 |
+| products | `gcr.io/distroless/python3-debian13:nonroot` | 135 MB | 41 (0) | 65532 |
+| orders | `gcr.io/distroless/nodejs22-debian13:nonroot` | 234 MB | 0 | 65532 |
+| frontend | `nginx:1.30.9-alpine-slim` + `apk upgrade` | 32 MB | 0 (no CVEs of any severity) | 101 |
 
-The distroless images contain no shell and no package manager. Any shell
-in a SecureShop API pod is therefore an incident, which is exactly what the
-Falco rule *Shell Spawned in SecureShop Workload* alerts on.
+Sizes are uncompressed. After the fix, Checkov passes all 92 Dockerfile checks,
+Trivy config reports nothing, and the Trivy image gate (fixable HIGH/CRITICAL)
+passes for all three images. The 41 products CVEs are Debian packages without
+a fix yet; the weekly scheduled run re-checks them.
+
+The API images contain no shell and no package manager. A shell in an API pod
+is therefore an incident, which is what the Falco rule *Shell Spawned in
+SecureShop Workload* alerts on. The frontend and PostgreSQL images are
+Alpine-based and do include `busybox`. The same rule covers every SecureShop
+pod, and `make demo-exec` triggers it in `postgres-0`.
 
 ---
+
+## Scanner blind spots
+
+**CodeQL did not report F-01.** CodeQL `security-extended` reported 0 Python
+alerts in the first run. The query is executed as
+`with self._pool.connection() as conn: conn.execute(f"...")`. The connection
+comes from `psycopg_pool`, which is most likely why CodeQL does not treat
+`execute` as a SQL sink. ruff, the custom Semgrep rule and ZAP all caught it.
+Test your scanners against planted flaws before you trust a clean result.
+
+**An image scan only knows what the distribution tracks.** The first hardened
+frontend used `nginxinc/nginx-unprivileged:1.29-alpine`. Trivy reported 77
+fixable HIGH/CRITICAL CVEs, all in Alpine packages, so the gate would have
+failed. It reported **no** nginx CVEs, although nginx.org lists 32 advisories
+that affect that build (nginx 1.29.8). The newest tags of that image
+(2026-10-19) lag behind nginx.org too:
+
+| Image (nginx version) | nginx CVEs reported by Trivy | nginx.org advisories that affect it |
+| --- | --- | --- |
+| `nginxinc/nginx-unprivileged:1.29-alpine` (1.29.8) | 0 | 32 |
+| `nginxinc/nginx-unprivileged:1.30-alpine` (1.30.6) | 6 | 16 |
+| `nginxinc/nginx-unprivileged:1.31-alpine` (1.31.7) | 0 | 17 |
+| `nginx:1.30.9-alpine-slim` (used now) | 0 | 0 |
+
+These images install nginx from nginx.org's own package repository, but Trivy
+matches the package against Alpine's security database. That database tracks
+Alpine's *own* nginx package, which follows the 1.30 stable branch. A mainline
+build is therefore invisible to the scanner, and a stable build is only as
+current as Alpine's database. Advisory counts are from
+[nginx.org/en/security_advisories.html](https://nginx.org/en/security_advisories.html)
+on 2026-12-20.
+
+The fix uses the official `nginx` image, which is rebuilt promptly, and the
+stable branch, whose versions Alpine's database can compare. `apk upgrade`
+covers the Alpine packages, and Dependabot bumps the digest. A clean scan
+means "no vulnerabilities the database knows about", not "no known
+vulnerabilities": watch the upstream advisories for the server you ship.
+
+**The rate limit made ZAP report SQL injection.** Once nginx rate-limited the
+API, the API scan reported SQL injection (40018) on the `offset` parameter.
+During that scan nginx answered 551 requests with 429, and ZAP read the
+difference between a normal page and a 429 page as a sign of injection.
+Throttling the scan (one thread, 60 ms between requests) removed every 429 and
+the false positive. Raising the limit for the scanner would have weakened the
+control under test.
 
 ## Other findings
 
@@ -172,9 +251,16 @@ These were not planted. The pipeline found them in code written for this project
 
 | Finding | Tool | Fix |
 | --- | --- | --- |
-| No `Content-Security-Policy` (10038), no anti-clickjacking header (10020), no `X-Content-Type-Options` (10021), `Server: nginx/1.31.11` version leak (10036) | ZAP baseline | Security headers with `always` in `nginx/default.conf`, `server_tokens off`; the four rules set to FAIL |
-| `X-Powered-By: Express` on every orders response | Semgrep custom rule (WARNING) | `app.disable('x-powered-by')` plus `helmet`. ZAP rule 10037 is now FAIL so it cannot come back |
-| `proxy_set_header Host $host` forwards a client-controlled Host header | Semgrep `nginx request-host-used` | Removed. Upstreams get the fixed upstream name |
+| No `Content-Security-Policy` (10038), no anti-clickjacking header (10020), no `X-Content-Type-Options` (10021), `Server: nginx/1.31.11` version leak (10036) | ZAP baseline | Security headers with `always` in `nginx/default.conf`, `server_tokens off`, and only nginx's copy of each header. The four rules are set to FAIL ([`7d2d9df`][fe]) |
+| The order form had no `method`, so a submit without JavaScript put the customer's email in the URL (10024) | ZAP baseline | `method="post"`. That surfaced 10202 (no anti-CSRF token), set to IGNORE with the reason: the API only parses `application/json` and uses no cookies, so a cross-site form post gets a 400 ([`7d2d9df`][fe]) |
+| `proxy_set_header Host $host` forwarded a client-controlled Host header | Semgrep `request-host-used` | Removed. Upstreams get the fixed upstream name ([`7d2d9df`][fe]) |
+| A NUL byte in `q` gave HTTP 500 (`DataError` from PostgreSQL) | ZAP API scan | `q` rejects control characters with a 422. Test `test_search_rejects_control_characters` ([`ee7cc9c`][f01]) |
+| The order routes query the database with no rate limit | CodeQL `js/missing-rate-limiting` (fails the JavaScript analysis) | `express-rate-limit`: 120 requests/min per client IP on `/api/orders` ([`248fcaf`][or]); nginx `limit_req` at the edge: 20 r/s, burst 40 ([`7d2d9df`][fe]) |
+| `X-Powered-By: Express` on every orders response | Semgrep custom rule (WARNING) | `app.disable('x-powered-by')` plus `helmet`. ZAP rule 10037 is FAIL, so it cannot come back ([`248fcaf`][or]) |
+| 44 GitHub Actions referenced by mutable tags | Semgrep `github-actions-mutable-action-tag` | Pinned to commit SHAs, with the version in a comment ([`1b453ec`][ci]) |
+| Dependabot without a cooldown (5 ecosystems) | Semgrep `dependabot-missing-cooldown` | 7-day cooldown for version updates; security updates are not delayed ([`1b453ec`][ci]) |
+| The SBOM step failed for the frontend. Syft runs as the runner uid, and its image has no writable `/tmp` | First CI run | `TMPDIR` under the mounted work directory ([`1b453ec`][ci]) |
+| `urlopen()` on the `DEFECTDOJO_URL` variable accepted `file://`, and plain HTTP to any host, which would expose the API token | Semgrep `dynamic-urllib-use-detected`, ruff S310 | https only, plain http only to localhost ([`df5200d`][sc]) |
 | Duplicate `app.kubernetes.io/instance` key in every pod template of the Helm chart (Helm would refuse to install it) | kubeconform (`-strict`) | Pod template labels de-duplicated (found before the first commit) |
 | Missing rollout strategy, PDB eviction policy and anti-affinity in the chart | kube-linter | Added to the chart (found before the first commit) |
 | An alert on `increase(falco_events[5m]) > 0` never fires for the **first** shell in a pod: a new counter series starts at 1 | promtool unit tests | `(increase(c[5m]) > 0) or (c unless c offset 5m)` (found before the first commit) |
@@ -182,5 +268,18 @@ These were not planted. The pipeline found them in code written for this project
 ## CI runs
 
 <!-- ci-runs:start -->
-_The pipeline run links are added here after the runs complete._
+| Run | Commit | Result |
+| --- | --- | --- |
+| [CI](https://github.com/Atomic00725/secureshop/actions/runs/50616455723) and [CodeQL](https://github.com/Atomic00725/secureshop/actions/runs/50616455748), first run | `fc16384`, the vulnerable baseline | **Red.** Failed: `secrets` (F-02), `test-products` (F-01), `semgrep` (F-01, F-02, F-04), `sca` (F-03), `iac` (F-04), `image` products and orders (F-04, F-03), `image` frontend (the SBOM bug), CodeQL JavaScript (rate limiting). Publish, DAST and promotion were skipped: nothing was published |
+
+_The run for the fix commits is added here when it finishes._
 <!-- ci-runs:end -->
+
+[f01]: https://github.com/Atomic00725/secureshop/commit/ee7cc9c20607c945d4268244c2e3e7d7eaa281a0
+[f02]: https://github.com/Atomic00725/secureshop/commit/09e6cb2fb03f792aa391d06a7f3fa0e7740424e1
+[f03]: https://github.com/Atomic00725/secureshop/commit/62860d05a5246aa52f27e9f1a8fe271131c57162
+[f04]: https://github.com/Atomic00725/secureshop/commit/ac3fbca31f0c186d58336ce87e3098226e47c939
+[or]: https://github.com/Atomic00725/secureshop/commit/248fcaf72f735b179cf9e5f42e9d0fdfb968b48d
+[fe]: https://github.com/Atomic00725/secureshop/commit/7d2d9df0481f2ab52ba2ead3186deb851706ddcc
+[ci]: https://github.com/Atomic00725/secureshop/commit/1b453ecd2643f513d885aae14c63ccbb27eb88d3
+[sc]: https://github.com/Atomic00725/secureshop/commit/df5200da30b83b3a1ebeff8c4d8708a07ac81362
