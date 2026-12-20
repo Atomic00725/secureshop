@@ -52,6 +52,11 @@ def build_pool(settings: Settings) -> ConnectionPool:
     )
 
 
+def escape_like(term: str) -> str:
+    """Escape LIKE/ILIKE metacharacters (PostgreSQL's default escape is a backslash)."""
+    return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 class ProductRepository:
     def __init__(self, pool: ConnectionPool) -> None:
         self._pool = pool
@@ -88,14 +93,15 @@ class ProductRepository:
             ).fetchone()
 
     def search(self, term: str) -> list[dict[str, Any]]:
-        # DELIBERATE FLAW (SQL injection) for the pipeline demo -- see docs/findings.md.
-        # User input is interpolated straight into the SQL text.
-        query = (
-            "SELECT id, sku, name, description, price_cents, stock FROM products "
-            f"WHERE name ILIKE '%{term}%' OR description ILIKE '%{term}%' ORDER BY id"
-        )
+        # The term is sent as a bound parameter, never as SQL text, and its LIKE
+        # wildcards are escaped so "%" or "_" match literally (docs/findings.md F-01).
+        pattern = f"%{escape_like(term)}%"
         with self._pool.connection() as conn:
-            return conn.execute(query).fetchall()
+            return conn.execute(
+                "SELECT id, sku, name, description, price_cents, stock FROM products "
+                "WHERE name ILIKE %s OR description ILIKE %s ORDER BY id",
+                (pattern, pattern),
+            ).fetchall()
 
     def reserve(self, product_id: int, quantity: int) -> tuple[str, dict[str, Any] | None]:
         """Atomically decrement stock. Returns (outcome, product)."""

@@ -1,4 +1,7 @@
+import pytest
 from fastapi.testclient import TestClient
+
+from app.db import escape_like
 
 
 def test_healthz(client: TestClient) -> None:
@@ -40,6 +43,39 @@ def test_get_product_rejects_non_integer_id(client: TestClient) -> None:
 def test_search_by_name(client: TestClient) -> None:
     names = [p["name"] for p in client.get("/api/products/search", params={"q": "key"}).json()]
     assert names == ["Hardware Security Key"]
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        "' OR '1'='1",
+        "%' OR 1=1 --",
+        "zz%' UNION SELECT 1, current_user, version(), '', 0, 0 --",
+        "'; DROP TABLE products; --",
+    ],
+)
+def test_search_is_not_injectable(client: TestClient, payload: str) -> None:
+    """Regression test for docs/findings.md F-01: SQL in the term is just text."""
+    response = client.get("/api/products/search", params={"q": payload})
+    assert response.status_code == 200
+    assert response.json() == []
+    # the table is intact and nothing leaked into the catalogue
+    assert len(client.get("/api/products").json()) == 6
+
+
+def test_search_treats_wildcards_literally(client: TestClient) -> None:
+    assert client.get("/api/products/search", params={"q": "%"}).json() == []
+    assert client.get("/api/products/search", params={"q": "_"}).json() == []
+
+
+def test_escape_like() -> None:
+    assert escape_like("50%_off\\") == "50\\%\\_off\\\\"
+
+
+@pytest.mark.parametrize("term", ["\x00", "abc\x00def", "line\nbreak", "\x7f"])
+def test_search_rejects_control_characters(client: TestClient, term: str) -> None:
+    """A NUL byte used to reach PostgreSQL and turn into a 500 (ZAP finding)."""
+    assert client.get("/api/products/search", params={"q": term}).status_code == 422
 
 
 def test_search_requires_a_term(client: TestClient) -> None:

@@ -129,7 +129,9 @@ def list_products(
 @app.get("/api/products/search", response_model=list[Product])
 def search_products(
     request: Request,
-    q: Annotated[str, Query(min_length=1, max_length=100)],
+    # Printable text only: a NUL byte made PostgreSQL raise and the API return
+    # 500 (found by the ZAP API scan); control characters are now a 422.
+    q: Annotated[str, Query(min_length=1, max_length=100, pattern=r"^[^\x00-\x1f\x7f]+$")],
 ) -> list[dict]:
     SEARCHES.inc()
     return _repo(request).search(q)
