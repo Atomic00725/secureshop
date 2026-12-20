@@ -24,3 +24,6 @@
 90020	FAIL	Remote OS Command Injection
 6	FAIL	Path Traversal
 7	FAIL	Remote File Inclusion
+# The orders API only parses application/json and uses no cookies or sessions,
+# so a cross-site form POST (urlencoded) is rejected: no CSRF token is needed.
+10202	IGNORE	Absence of Anti-CSRF Tokens

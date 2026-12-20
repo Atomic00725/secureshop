@@ -30,7 +30,8 @@
 
       <section aria-labelledby="order-title" class="order-panel">
         <h2 id="order-title">Place an order</h2>
-        <form id="order-form">
+        <!-- method=post: even a no-JS submit must never put the email in the URL (ZAP 10024) -->
+        <form id="order-form" method="post" action="/api/orders"> <!-- nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token -- static page, JSON-only API without cookies (see .zap/rules.tsv 10202) -->
           <label>Product
             <select id="order-product" name="productId" required></select>
           </label>
