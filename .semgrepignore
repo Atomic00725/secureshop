@@ -1,0 +1,6 @@
+# Helm templates are not valid YAML before rendering; the rendered output is
+# scanned by Checkov / kube-linter / Kyverno instead.
+deploy/helm/*/templates/
+node_modules/
+docs/
+reports/

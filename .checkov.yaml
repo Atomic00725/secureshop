@@ -1,0 +1,26 @@
+# Checkov configuration. Every skipped check carries a justification;
+# anything not listed here fails the build.
+compact: true
+quiet: true
+framework:
+  - terraform
+  - dockerfile
+  - kubernetes
+  - github_actions
+skip-path:
+  - deploy/helm          # raw templates; CI scans the rendered output instead
+  - deploy/policies/tests  # deliberately non-compliant fixtures for the Kyverno tests
+  - node_modules
+  - reports
+skip-check:
+  # Images are pinned by digest, so IfNotPresent is safe and avoids registry
+  # round-trips; "Always" only matters for mutable tags.
+  - CKV_K8S_15
+  # UIDs come from the upstream images (nginx-unprivileged = 101, postgres
+  # alpine = 70, distroless nonroot = 65532); all are non-root and enforced by
+  # Kyverno + Pod Security "restricted".
+  - CKV_K8S_40
+  # Kyverno/Argo CD/Vault/Prometheus are installed from their upstream Helm
+  # charts via Terraform; their chart defaults are reviewed per release.
+  - CKV_TF_1
+  - CKV_TF_2

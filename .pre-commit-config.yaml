@@ -1,0 +1,54 @@
+# Local guardrails: `pip install pre-commit && pre-commit install`
+# The same checks run again in CI; this just catches problems before a push.
+default_install_hook_types: [pre-commit, pre-push]
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+        args: [--allow-multiple-documents]
+        exclude: ^deploy/helm/secureshop/templates/
+      - id: check-json
+      - id: check-added-large-files
+        args: [--maxkb=500]
+      - id: check-merge-conflict
+      - id: detect-private-key
+      - id: no-commit-to-branch
+        args: [--branch, main]
+
+  # Secret scanning on every commit (uses .gitleaks.toml)
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  # Python lint/format incl. flake8-bandit security rules (pyproject.toml)
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: local
+    hooks:
+      - id: eslint-orders
+        name: eslint (orders)
+        language: system
+        entry: bash -c 'cd services/orders && npx --no-install eslint .'
+        files: ^services/orders/.*\.js$
+        pass_filenames: false
+      - id: terraform-fmt
+        name: terraform fmt
+        language: system
+        entry: terraform fmt -check -recursive infra/terraform
+        files: \.tf$
+        pass_filenames: false
+      - id: kyverno-policy-tests
+        name: kyverno policy tests
+        language: system
+        entry: bash -c 'docker run --rm -v "$PWD:/src" -w /src ghcr.io/kyverno/kyverno-cli:v1.20.0 test deploy/policies/tests'
+        files: ^deploy/policies/
+        pass_filenames: false

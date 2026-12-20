@@ -1,0 +1,13 @@
+# kube-linter runs every built-in check against the rendered Helm chart.
+# Exclusions below are conventions this single-cluster demo does not adopt.
+checks:
+  addAllBuiltIn: true
+  exclude:
+    - dnsconfig-options          # cluster DNS defaults are fine here
+    - minimum-three-replicas     # staging runs 1 replica, production 2
+    - no-node-affinity           # single node pool, no zoning
+    - required-annotation-email  # org metadata convention (not used)
+    - required-label-owner       # org metadata convention (not used)
+    - exposed-services           # NodePort only exists in values-ci.yaml (ZAP target)
+    - sorted-keys                # style check on YAML key order; Helm output is not sorted
+    - schema-validation          # done by kubeconform (with CRD schemas) in the same job

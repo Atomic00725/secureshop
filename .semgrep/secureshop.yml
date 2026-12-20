@@ -1,0 +1,70 @@
+rules:
+  - id: secureshop-sql-built-from-strings
+    languages: [python]
+    severity: ERROR
+    message: >-
+      SQL text is built with string formatting or concatenation and then
+      executed. Pass user input as bound parameters (%s placeholders with a
+      params tuple) instead -- see docs/findings.md (F-01).
+    metadata:
+      category: security
+      cwe: ["CWE-89: Improper Neutralization of Special Elements used in an SQL Command"]
+      owasp: ["A03:2021 - Injection"]
+      confidence: HIGH
+      likelihood: HIGH
+      impact: HIGH
+    patterns:
+      - pattern-either:
+          - pattern: $DB.execute(f"...", ...)
+          - pattern: $DB.execute("..." + $X, ...)
+          - pattern: $DB.execute("...".format(...), ...)
+          - pattern: $DB.execute("..." % $X, ...)
+          - pattern: |
+              $Q = f"..."
+              ...
+              $DB.execute($Q, ...)
+          - pattern: |
+              $Q = ("..." f"...")
+              ...
+              $DB.execute($Q, ...)
+          - pattern: |
+              $Q = "..." + $X
+              ...
+              $DB.execute($Q, ...)
+
+  - id: secureshop-hardcoded-payment-key
+    languages: [generic]
+    severity: ERROR
+    message: >-
+      A SecureShop payment API key is hardcoded. Load it at runtime from
+      PAYMENT_API_KEY_FILE (Vault Agent / Kubernetes Secret) and rotate the
+      exposed key -- see docs/findings.md (F-02).
+    metadata:
+      category: security
+      cwe: ["CWE-798: Use of Hard-coded Credentials"]
+      owasp: ["A07:2021 - Identification and Authentication Failures"]
+      confidence: HIGH
+    pattern-regex: ssp_(live|test)_[0-9a-f]{32}
+    paths:
+      exclude: ["docs/", "*.md"]
+
+  - id: secureshop-express-missing-x-powered-by-disable
+    languages: [javascript]
+    severity: WARNING
+    message: >-
+      Express advertises itself through the X-Powered-By header. Call
+      app.disable('x-powered-by') (or use helmet).
+    metadata:
+      category: security
+      cwe: ["CWE-200: Exposure of Sensitive Information to an Unauthorized Actor"]
+    patterns:
+      - pattern: |
+          $APP = express();
+      - pattern-not-inside: |
+          $APP = express();
+          ...
+          $APP.disable('x-powered-by');
+      - pattern-not-inside: |
+          $APP = express();
+          ...
+          $APP.use(helmet(...));

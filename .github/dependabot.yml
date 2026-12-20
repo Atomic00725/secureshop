@@ -1,0 +1,34 @@
+# Dependabot keeps every dependency channel patched: app libraries, base
+# images (incl. digests), scanner images used in workflows, Actions, Terraform.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /services/products
+    schedule: {interval: weekly, day: monday}
+    groups:
+      python-minor: {update-types: [minor, patch]}
+    labels: [dependencies, security]
+
+  - package-ecosystem: npm
+    directory: /services/orders
+    schedule: {interval: weekly, day: monday}
+    groups:
+      npm-minor: {update-types: [minor, patch]}
+    labels: [dependencies, security]
+
+  - package-ecosystem: docker
+    directories: [/services/products, /services/orders, /services/frontend]
+    schedule: {interval: weekly, day: tuesday}
+    labels: [dependencies, containers]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly, day: wednesday}
+    groups:
+      actions: {patterns: ["*"]}
+    labels: [dependencies, ci]
+
+  - package-ecosystem: terraform
+    directories: [/infra/terraform/cluster, /infra/terraform/vault]
+    schedule: {interval: monthly}
+    labels: [dependencies, infra]

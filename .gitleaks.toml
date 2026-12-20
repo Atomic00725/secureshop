@@ -1,0 +1,18 @@
+# Gitleaks configuration: built-in rules plus SecureShop-specific formats.
+title = "SecureShop gitleaks config"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "secureshop-payment-api-key"
+description = "SecureShop payment provider API key"
+regex = '''\bssp_(?:live|test)_[0-9a-f]{32}\b'''
+keywords = ["ssp_live_", "ssp_test_"]
+tags = ["key", "secureshop"]
+
+[allowlist]
+description = "Documentation quotes the rotated demo key; test fixtures use throwaway values"
+paths = [
+  '''docs/findings\.md''',
+]

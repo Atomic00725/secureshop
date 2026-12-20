@@ -1,0 +1,9 @@
+# Security-sensitive paths need a review from the owner (enforced by the
+# branch ruleset in scripts/setup-github-protection.sh).
+*                         @Atomic00725
+/.github/                 @Atomic00725
+/deploy/policies/         @Atomic00725
+/infra/                   @Atomic00725
+/.gitleaks.toml           @Atomic00725
+/.checkov.yaml            @Atomic00725
+/.trivyignore             @Atomic00725

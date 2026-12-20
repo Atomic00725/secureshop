@@ -1,0 +1,3 @@
+# Accepted vulnerability exceptions (CVE id + reason + expiry). Keep this short.
+# Example:
+# CVE-2099-0001 exp:2027-01-31 # not reachable: we never call the vulnerable function

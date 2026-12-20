@@ -1,0 +1,26 @@
+# OWASP ZAP rule configuration (ID<TAB>ACTION<TAB>NAME). ACTION is IGNORE,
+# INFO, WARN or FAIL. Scans run with -I, so only FAIL rules break the build.
+10020	FAIL	Anti-clickjacking Header (X-Frame-Options / frame-ancestors)
+10021	FAIL	X-Content-Type-Options Header Missing
+10038	FAIL	Content Security Policy (CSP) Header Not Set
+10055	WARN	CSP: wildcard / unsafe directives
+10036	FAIL	Server Leaks Version Information via "Server" HTTP Response Header Field
+10037	FAIL	Server Leaks Information via "X-Powered-By" HTTP Response Header Field(s)
+10063	WARN	Permissions Policy Header Not Set
+10049	IGNORE	Non-storable / storable content (informational cacheability)
+10109	IGNORE	Modern Web Application (informational)
+10104	IGNORE	User Agent Fuzzer (informational)
+90004	WARN	Cross-Origin-Resource-Policy / Spectre site isolation headers
+40012	FAIL	Cross Site Scripting (Reflected)
+40014	FAIL	Cross Site Scripting (Persistent)
+40018	FAIL	SQL Injection
+40019	FAIL	SQL Injection - MySQL
+40020	FAIL	SQL Injection - Hypersonic SQL
+40021	FAIL	SQL Injection - Oracle
+40022	FAIL	SQL Injection - PostgreSQL
+40024	FAIL	SQL Injection - SQLite
+40027	FAIL	SQL Injection - MsSQL
+90019	FAIL	Server Side Code Injection
+90020	FAIL	Remote OS Command Injection
+6	FAIL	Path Traversal
+7	FAIL	Remote File Inclusion
