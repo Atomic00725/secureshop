@@ -128,9 +128,12 @@ first green pipeline run on `main`. CI publishes to
    found on its own, turn every gate green. The images are then signed,
    verified by Kyverno in an ephemeral kind cluster, scanned by ZAP, and
    promoted to `env/staging`, which Argo CD syncs.
-3. **Admission control.** `make demo-policies` tries to run a `:latest` image, a
-   root container, a privileged pod, an image from a foreign registry and an
-   unsigned SecureShop image. Kyverno denies every one.
+3. **Admission control.** `make demo-policies` starts from a compliant pod, which
+   must be admitted. It then tries one unsafe change at a time: a `:latest`
+   image, an unsigned SecureShop image, a foreign registry, root, privileged,
+   host network, a writable root filesystem and no resource limits. Each must
+   be refused by the control meant to catch it. That is Kyverno, except that Pod
+   Security may refuse root, privileged and host-network pods first.
 4. **Runtime detection.** `make demo-exec` opens a shell in `postgres-0`.
    Falco raises *Shell in SecureShop container* (CRITICAL). It appears on the
    **SecureShop / Security overview** Grafana dashboard (Falco alerts panel and
