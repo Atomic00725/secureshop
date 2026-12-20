@@ -223,6 +223,9 @@ jobs:
       - name: Trivy filesystem scan (lockfiles)
         run: |
           mkdir -p reports
+          # Create the cache dir as the runner user: if Docker creates it for the
+          # bind mount, ~/.cache becomes root-owned and later tools cannot use it.
+          mkdir -p "$HOME/.cache/trivy"
           trivy() { docker run --rm -v "$PWD:/src" -v "$HOME/.cache/trivy:/root/.cache/trivy" -w /src "$TRIVY_IMAGE" "$@"; }
           trivy fs --scanners vuln --format json --output reports/trivy-fs.json --exit-code 0 .
           trivy fs --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --format sarif --output reports/trivy-fs.sarif --exit-code 0 .
@@ -330,6 +333,9 @@ jobs:
       - name: Trivy misconfiguration scan (Dockerfiles, rendered manifests, Terraform)
         if: success() || failure()
         run: |
+          # Create the cache dir as the runner user: if Docker creates it for the
+          # bind mount, ~/.cache becomes root-owned and later tools cannot use it.
+          mkdir -p "$HOME/.cache/trivy"
           trivy() { docker run --rm -v "$PWD:/src" -v "$HOME/.cache/trivy:/root/.cache/trivy" -w /src "$TRIVY_IMAGE" "$@"; }
           skip=(--skip-dirs deploy/helm --skip-dirs deploy/policies/tests)   # raw templates / bad-on-purpose fixtures
           trivy config "${skip[@]}" --format sarif --output reports/trivy-config.sarif --exit-code 0 .
@@ -395,6 +401,9 @@ jobs:
       - name: Trivy image scan (fail on fixable HIGH/CRITICAL)
         run: |
           mkdir -p reports
+          # Create the cache dir as the runner user: if Docker creates it for the
+          # bind mount, ~/.cache becomes root-owned and later tools cannot use it.
+          mkdir -p "$HOME/.cache/trivy"
           trivy() { docker run --rm -v "$PWD:/src" -v "$RUNNER_TEMP:/work" -v "$HOME/.cache/trivy:/root/.cache/trivy" -w /src "$TRIVY_IMAGE" "$@"; }
           trivy image --input /work/image.tar --format json --output "reports/trivy-image-${{ matrix.service }}.json" --exit-code 0
           trivy image --input /work/image.tar --severity HIGH,CRITICAL --ignore-unfixed --format sarif --output "reports/trivy-image-${{ matrix.service }}.sarif" --exit-code 0
