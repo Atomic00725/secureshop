@@ -1,0 +1,1666 @@
+{
+  "version": "2.2.0",
+  "summary": {
+    "title": "SecureShop",
+    "owner": "SecureShop maintainers",
+    "description": "Generated from docs/threat-model.md by scripts/gen_threat_dragon.py - edit the markdown, then re-run.",
+    "id": 0
+  },
+  "detail": {
+    "contributors": [],
+    "diagrams": [
+      {
+        "id": 0,
+        "title": "SecureShop data flow (STRIDE)",
+        "diagramType": "STRIDE",
+        "placeholder": "New STRIDE diagram description",
+        "thumbnail": "./public/content/images/thumbnail.stride.jpg",
+        "version": "2.2.0",
+        "cells": [
+          {
+            "position": {
+              "x": 10,
+              "y": 220
+            },
+            "size": {
+              "width": 250,
+              "height": 180
+            },
+            "attrs": {
+              "label": {
+                "text": "Internet (untrusted)"
+              },
+              "headerText": {
+                "text": "Internet (untrusted)"
+              }
+            },
+            "visible": true,
+            "shape": "trust-boundary-box",
+            "zIndex": -1,
+            "id": "50ed53a5-1cb3-5732-b65d-69abf18cde9b",
+            "data": {
+              "type": "tm.Boundary",
+              "name": "Internet (untrusted)",
+              "description": "",
+              "isTrustBoundary": true,
+              "hasOpenThreats": false
+            }
+          },
+          {
+            "position": {
+              "x": 300,
+              "y": 130
+            },
+            "size": {
+              "width": 760,
+              "height": 380
+            },
+            "attrs": {
+              "label": {
+                "text": "Namespace secureshop-<env> (default deny, PSS restricted)"
+              },
+              "headerText": {
+                "text": "Namespace secureshop-<env> (default deny, PSS restricted)"
+              }
+            },
+            "visible": true,
+            "shape": "trust-boundary-box",
+            "zIndex": -1,
+            "id": "c94ed05c-0e28-5f6f-855e-7bcb5ae2ceeb",
+            "data": {
+              "type": "tm.Boundary",
+              "name": "Namespace secureshop-<env> (default deny, PSS restricted)",
+              "description": "",
+              "isTrustBoundary": true,
+              "hasOpenThreats": false
+            }
+          },
+          {
+            "position": {
+              "x": 280,
+              "y": 100
+            },
+            "size": {
+              "width": 820,
+              "height": 700
+            },
+            "attrs": {
+              "label": {
+                "text": "Kubernetes cluster"
+              },
+              "headerText": {
+                "text": "Kubernetes cluster"
+              }
+            },
+            "visible": true,
+            "shape": "trust-boundary-box",
+            "zIndex": -1,
+            "id": "b9f10aa7-02ef-58b7-84a2-ec3a8ac1b102",
+            "data": {
+              "type": "tm.Boundary",
+              "name": "Kubernetes cluster",
+              "description": "",
+              "isTrustBoundary": true,
+              "hasOpenThreats": false
+            }
+          },
+          {
+            "position": {
+              "x": 300,
+              "y": 790
+            },
+            "size": {
+              "width": 780,
+              "height": 200
+            },
+            "attrs": {
+              "label": {
+                "text": "Supply chain (GitHub, GHCR, Sigstore)"
+              },
+              "headerText": {
+                "text": "Supply chain (GitHub, GHCR, Sigstore)"
+              }
+            },
+            "visible": true,
+            "shape": "trust-boundary-box",
+            "zIndex": -1,
+            "id": "e21fa206-1e3a-51f5-8b09-aeb5a42f1e95",
+            "data": {
+              "type": "tm.Boundary",
+              "name": "Supply chain (GitHub, GHCR, Sigstore)",
+              "description": "",
+              "isTrustBoundary": true,
+              "hasOpenThreats": false
+            }
+          },
+          {
+            "position": {
+              "x": 40,
+              "y": 260
+            },
+            "size": {
+              "width": 160,
+              "height": 80
+            },
+            "attrs": {
+              "text": {
+                "text": "Customer browser"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "actor",
+            "zIndex": 1,
+            "id": "b62c3e11-f161-564e-9cd1-f9c47283c0b0",
+            "data": {
+              "type": "tm.Actor",
+              "name": "Customer browser",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [],
+              "providesAuthentication": false
+            }
+          },
+          {
+            "position": {
+              "x": 40,
+              "y": 560
+            },
+            "size": {
+              "width": 160,
+              "height": 80
+            },
+            "attrs": {
+              "text": {
+                "text": "Operator (kubectl / Argo CD UI)"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "actor",
+            "zIndex": 1,
+            "id": "b13b4af3-b5ae-55d7-8286-6d74f95be091",
+            "data": {
+              "type": "tm.Actor",
+              "name": "Operator (kubectl / Argo CD UI)",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [],
+              "providesAuthentication": false
+            }
+          },
+          {
+            "position": {
+              "x": 40,
+              "y": 820
+            },
+            "size": {
+              "width": 160,
+              "height": 80
+            },
+            "attrs": {
+              "text": {
+                "text": "Developer"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "actor",
+            "zIndex": 1,
+            "id": "854dcfbc-9894-52b9-8cfb-f6dd23d43e7a",
+            "data": {
+              "type": "tm.Actor",
+              "name": "Developer",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [],
+              "providesAuthentication": false
+            }
+          },
+          {
+            "position": {
+              "x": 1180,
+              "y": 120
+            },
+            "size": {
+              "width": 160,
+              "height": 80
+            },
+            "attrs": {
+              "text": {
+                "text": "Payment provider"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "actor",
+            "zIndex": 1,
+            "id": "1db8737b-7488-5716-9260-57c451368e2b",
+            "data": {
+              "type": "tm.Actor",
+              "name": "Payment provider",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [],
+              "providesAuthentication": false
+            }
+          },
+          {
+            "position": {
+              "x": 330,
+              "y": 250
+            },
+            "size": {
+              "width": 120,
+              "height": 120
+            },
+            "attrs": {
+              "text": {
+                "text": "Frontend (nginx)"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 1,
+            "id": "faace000-e4c0-5a11-9556-773abe572507",
+            "data": {
+              "type": "tm.Process",
+              "name": "Frontend (nginx)",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "2befce83-2c94-5b2e-b060-70b0545ad1d1",
+                  "title": "T08: Clickjacking, MIME sniffing, XSS impact, version disclosure",
+                  "status": "Mitigated",
+                  "severity": "Medium",
+                  "type": "Information disclosure",
+                  "description": "Clickjacking, MIME sniffing, XSS impact, version disclosure\n\nSTRIDE: Information disclosure, Tampering",
+                  "mitigation": "CSP, `X-Frame-Options DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `server_tokens off`; the SPA writes with `textContent` only\n\nVerified by: ZAP baseline rules 10020, 10021, 10036, 10038 set to FAIL\nStatus: M",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 8,
+                  "score": ""
+                }
+              ],
+              "privilegeLevel": "",
+              "isWebApplication": true,
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false
+            }
+          },
+          {
+            "position": {
+              "x": 620,
+              "y": 160
+            },
+            "size": {
+              "width": 120,
+              "height": 120
+            },
+            "attrs": {
+              "text": {
+                "text": "Products API"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 1,
+            "id": "dee24372-b3d7-5d8e-ac2d-2e899826f335",
+            "data": {
+              "type": "tm.Process",
+              "name": "Products API",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "964c4299-2333-5f27-85d8-9827d44c6c7b",
+                  "title": "T01: SQL injection through `GET /api/products/search?q=` dumps or alters the database",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Tampering",
+                  "description": "SQL injection through `GET /api/products/search?q=` dumps or alters the database\n\nSTRIDE: Tampering, Information disclosure",
+                  "mitigation": "Parameterized query with escaped `LIKE` wildcards (`app/db.py`); custom Semgrep rule `secureshop-sql-built-from-strings`; CodeQL `py/sql-injection`\n\nVerified by: Regression test `test_search_is_not_injectable`; ZAP API scan rule 40018 (FAIL)\nStatus: M",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 1,
+                  "score": ""
+                }
+              ],
+              "privilegeLevel": "",
+              "isWebApplication": true,
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": true
+            }
+          },
+          {
+            "position": {
+              "x": 620,
+              "y": 380
+            },
+            "size": {
+              "width": 120,
+              "height": 120
+            },
+            "attrs": {
+              "text": {
+                "text": "Orders API"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 1,
+            "id": "44d568ce-0dd1-57bc-9cb4-95928456a163",
+            "data": {
+              "type": "tm.Process",
+              "name": "Orders API",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": true,
+              "threats": [
+                {
+                  "id": "4389c228-4af5-528c-9c57-ab69ccc423c1",
+                  "title": "T02: Prototype pollution via `options` (lodash `defaultsDeep`, CVE-2019-10744) crashe",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Tampering",
+                  "description": "Prototype pollution via `options` (lodash `defaultsDeep`, CVE-2019-10744) crashes the process or alters behaviour\n\nSTRIDE: Tampering, Denial of service",
+                  "mitigation": "lodash \u2265 4.18.1; payload keys `__proto__`/`constructor`/`prototype` rejected; SCA gates (Trivy, npm audit, Dependabot)\n\nVerified by: Test `rejects prototype pollution payloads`; `npm audit --audit-level=high`\nStatus: M",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 2,
+                  "score": ""
+                },
+                {
+                  "id": "92a91b75-4119-5ada-8005-6646dcb0d5f8",
+                  "title": "T03: A hardcoded payment API key in source leaks through git and images, letting anyo",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Information disclosure",
+                  "description": "A hardcoded payment API key in source leaks through git and images, letting anyone charge as SecureShop\n\nSTRIDE: Information disclosure, Spoofing",
+                  "mitigation": "No default: the service refuses to start without `PAYMENT_API_KEY_FILE`; key lives in Vault; gitleaks + TruffleHog on full history; pre-commit gitleaks; GitHub push protection\n\nVerified by: Test `refuses to start without a payment key`; gitleaks job\nStatus: M (key rotated)",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 3,
+                  "score": ""
+                },
+                {
+                  "id": "d5d42fe3-3392-5b15-abbe-6c864749f8d7",
+                  "title": "T10: Customer emails or stack traces leak through logs and errors",
+                  "status": "Mitigated",
+                  "severity": "Medium",
+                  "type": "Information disclosure",
+                  "description": "Customer emails or stack traces leak through logs and errors\n\nSTRIDE: Information disclosure",
+                  "mitigation": "Emails masked in logs; central error handler returns generic messages; `x-powered-by` disabled; helmet\n\nVerified by: Unit tests on error responses; Semgrep rule\nStatus: M",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 10,
+                  "score": ""
+                },
+                {
+                  "id": "eda66dda-f278-58b4-9f15-545d913c55e8",
+                  "title": "T18: Abuse of order creation (enumeration, card testing)",
+                  "status": "Open",
+                  "severity": "Low",
+                  "type": "Denial of service",
+                  "description": "Abuse of order creation (enumeration, card testing)\n\nSTRIDE: Denial of service",
+                  "mitigation": "Input validation, rate limiting at nginx, alert `SecureShopOrderRejectionSpike`\n\nVerified by: promtool rule check\nStatus: P",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 18,
+                  "score": ""
+                }
+              ],
+              "privilegeLevel": "",
+              "isWebApplication": true,
+              "handlesCardPayment": true,
+              "handlesGoodsOrServices": true
+            }
+          },
+          {
+            "position": {
+              "x": 900,
+              "y": 270
+            },
+            "size": {
+              "width": 170,
+              "height": 80
+            },
+            "attrs": {
+              "text": {
+                "text": "PostgreSQL"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "store",
+            "zIndex": 1,
+            "id": "9356ea09-6781-5666-a2c8-6f15cb4c7bf8",
+            "data": {
+              "type": "tm.Store",
+              "name": "PostgreSQL",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "46d316e3-c8e8-5efe-b17d-4e169486def3",
+                  "title": "T12: Credentials in env vars or manifests leak through `kubectl describe` or logs",
+                  "status": "Mitigated",
+                  "severity": "Medium",
+                  "type": "Information disclosure",
+                  "description": "Credentials in env vars or manifests leak through `kubectl describe` or logs\n\nSTRIDE: Information disclosure",
+                  "mitigation": "Secrets only as files (`*_FILE`) rendered by the Vault Agent, mode 0440; no Secret objects in git; Vault audit log\n\nVerified by: Helm templates; Vault audit stream in Loki\nStatus: M",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 12,
+                  "score": ""
+                }
+              ],
+              "isALog": false,
+              "isEncrypted": false,
+              "isSigned": false,
+              "storesCredentials": false,
+              "storesInventory": true
+            }
+          },
+          {
+            "position": {
+              "x": 900,
+              "y": 520
+            },
+            "size": {
+              "width": 170,
+              "height": 80
+            },
+            "attrs": {
+              "text": {
+                "text": "Vault (KV v2)"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "store",
+            "zIndex": 1,
+            "id": "ed72248a-f695-5b49-af46-4755d4e28e7c",
+            "data": {
+              "type": "tm.Store",
+              "name": "Vault (KV v2)",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "e6e9b1eb-e313-534e-94af-eb5e5d2fb4ce",
+                  "title": "T13: One compromised service reads another service's secrets",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Spoofing",
+                  "description": "One compromised service reads another service's secrets\n\nSTRIDE: Spoofing, Elevation of privilege",
+                  "mitigation": "One Vault role and policy per service, bound to its ServiceAccount and namespace; tokens TTL 10 min; SA token not automounted into app containers\n\nVerified by: `infra/terraform/vault/main.tf`\nStatus: M",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 13,
+                  "score": ""
+                }
+              ],
+              "isALog": false,
+              "isEncrypted": true,
+              "isSigned": false,
+              "storesCredentials": true,
+              "storesInventory": false
+            }
+          },
+          {
+            "position": {
+              "x": 330,
+              "y": 560
+            },
+            "size": {
+              "width": 120,
+              "height": 120
+            },
+            "attrs": {
+              "text": {
+                "text": "Kubernetes API + Kyverno"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 1,
+            "id": "1ecf829b-50a8-565f-84f9-7181c56f532f",
+            "data": {
+              "type": "tm.Process",
+              "name": "Kubernetes API + Kyverno",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "edfd7b2e-5cb2-542f-9c81-7b90e480eb14",
+                  "title": "T04: A compromised process running as root escapes or modifies the image",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Elevation of privilege",
+                  "description": "A compromised process running as root escapes or modifies the image\n\nSTRIDE: Elevation of privilege",
+                  "mitigation": "Distroless/unprivileged images, `USER` non-root, read-only root FS, all capabilities dropped, seccomp RuntimeDefault; Kyverno `require-run-as-non-root`, `restrict-privileges`; PSS `restricted`\n\nVerified by: Checkov, Trivy config (DS002), Kyverno CLI tests, cluster smoke tests\nStatus: M",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 4,
+                  "score": ""
+                },
+                {
+                  "id": "2544b195-d014-5960-b228-5bcee7199f5f",
+                  "title": "T14: An operator `exec`s into a pod and denies it",
+                  "status": "Mitigated",
+                  "severity": "Medium",
+                  "type": "Repudiation",
+                  "description": "An operator `exec`s into a pod and denies it\n\nSTRIDE: Repudiation",
+                  "mitigation": "Falco rule \"Shell Spawned in SecureShop Workload\" (CRITICAL) \u2192 falcosidekick \u2192 Loki plus a Prometheus alert; Kubernetes audit logs (when enabled on the API server)\n\nVerified by: `make demo-exec`; alert unit tests (promtool)\nStatus: M",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 14,
+                  "score": ""
+                },
+                {
+                  "id": "89a30ffe-d3ac-5827-92fe-72c80a82ec4c",
+                  "title": "T15: A workload uses host namespaces, privileged mode or hostPath to break out",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Elevation of privilege",
+                  "description": "A workload uses host namespaces, privileged mode or hostPath to break out\n\nSTRIDE: Elevation of privilege",
+                  "mitigation": "Kyverno `disallow-host-access`, `restrict-privileges`; PSS restricted\n\nVerified by: Kyverno CLI tests, smoke test \"privileged pod\"\nStatus: M",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 15,
+                  "score": ""
+                }
+              ],
+              "privilegeLevel": "",
+              "isWebApplication": false,
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false
+            }
+          },
+          {
+            "position": {
+              "x": 620,
+              "y": 640
+            },
+            "size": {
+              "width": 120,
+              "height": 120
+            },
+            "attrs": {
+              "text": {
+                "text": "Argo CD"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 1,
+            "id": "04f4b69c-57c7-5cf7-ae5c-732d4dc8bb9c",
+            "data": {
+              "type": "tm.Process",
+              "name": "Argo CD",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "e09c6ef1-78b8-5c99-b4a3-3e09fcedc313",
+                  "title": "T16: A direct `kubectl apply` drifts from git, or an unreviewed change reaches produc",
+                  "status": "Mitigated",
+                  "severity": "Medium",
+                  "type": "Tampering",
+                  "description": "A direct `kubectl apply` drifts from git, or an unreviewed change reaches production\n\nSTRIDE: Tampering",
+                  "mitigation": "Argo CD self-heal and prune; production digests change only through `promote.yml` behind a GitHub Environment approval; protected `env/*` branches\n\nVerified by: Argo CD sync status; ruleset (`scripts/setup-github-protection.sh`)\nStatus: M",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 16,
+                  "score": ""
+                }
+              ],
+              "privilegeLevel": "",
+              "isWebApplication": false,
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false
+            }
+          },
+          {
+            "position": {
+              "x": 900,
+              "y": 700
+            },
+            "size": {
+              "width": 120,
+              "height": 120
+            },
+            "attrs": {
+              "text": {
+                "text": "Falco (eBPF)"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 1,
+            "id": "dd46799a-09cd-5e6b-b1b8-2d671614c4fd",
+            "data": {
+              "type": "tm.Process",
+              "name": "Falco (eBPF)",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [],
+              "privilegeLevel": "",
+              "isWebApplication": false,
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false
+            }
+          },
+          {
+            "position": {
+              "x": 330,
+              "y": 820
+            },
+            "size": {
+              "width": 120,
+              "height": 120
+            },
+            "attrs": {
+              "text": {
+                "text": "GitHub Actions CI"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 1,
+            "id": "58ee5471-ca40-5e2c-9c52-2434acd1004f",
+            "data": {
+              "type": "tm.Process",
+              "name": "GitHub Actions CI",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "820a43fc-1d24-5ebd-9ff0-251d0328cc86",
+                  "title": "T05: An attacker pushes a malicious image or tag to GHCR, or a tag is moved",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Tampering",
+                  "description": "An attacker pushes a malicious image or tag to GHCR, or a tag is moved\n\nSTRIDE: Tampering, Spoofing",
+                  "mitigation": "Deploy by digest only; keyless Cosign signature bound to `ci.yml` on this repo; Kyverno `verify-secureshop-image-signatures`, `require-pinned-images`, `restrict-image-registries`\n\nVerified by: Policy smoke test \"unsigned first-party image\" in the `dast` job\nStatus: M",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 5,
+                  "score": ""
+                },
+                {
+                  "id": "7180d7ff-f232-5088-be04-5106250f2666",
+                  "title": "T06: Compromised third-party GitHub Action or scanner image",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Tampering",
+                  "description": "Compromised third-party GitHub Action or scanner image\n\nSTRIDE: Tampering",
+                  "mitigation": "Actions pinned to commit SHAs; scanner images pinned by digest; least-privilege `permissions:` per job; Dependabot for `github-actions`; OpenSSF Scorecard\n\nVerified by: actionlint, Checkov `github_actions`, CodeQL `actions`\nStatus: M",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 6,
+                  "score": ""
+                },
+                {
+                  "id": "b6965b17-cc60-5f8d-8dfa-de227b18ce3e",
+                  "title": "T07: Vulnerable dependency or base image shipped to production",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Tampering",
+                  "description": "Vulnerable dependency or base image shipped to production\n\nSTRIDE: Tampering",
+                  "mitigation": "Trivy fs + image, pip-audit, npm audit, Dependabot; build fails on fixable HIGH/CRITICAL; SBOM attested to every image\n\nVerified by: `sca` and `image` jobs; weekly scheduled re-scan\nStatus: M",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 7,
+                  "score": ""
+                }
+              ],
+              "privilegeLevel": "",
+              "isWebApplication": false,
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false
+            }
+          },
+          {
+            "position": {
+              "x": 620,
+              "y": 860
+            },
+            "size": {
+              "width": 170,
+              "height": 80
+            },
+            "attrs": {
+              "text": {
+                "text": "Git repository"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "store",
+            "zIndex": 1,
+            "id": "681e3bbf-5fc2-5bcc-829b-111b7df797d9",
+            "data": {
+              "type": "tm.Store",
+              "name": "Git repository",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": true,
+              "threats": [
+                {
+                  "id": "31ed5262-2021-5fb0-8f64-4ab2e35bd158",
+                  "title": "T17: Unreviewed or forged commits land on `main`",
+                  "status": "Open",
+                  "severity": "Medium",
+                  "type": "Spoofing",
+                  "description": "Unreviewed or forged commits land on `main`\n\nSTRIDE: Spoofing, Tampering",
+                  "mitigation": "Ruleset: PR required, status checks required, signed commits, linear history, no force-push; CODEOWNERS\n\nVerified by: `docs/branch-protection.md`\nStatus: P (applied by the owner)",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 17,
+                  "score": ""
+                }
+              ],
+              "isALog": false,
+              "isEncrypted": false,
+              "isSigned": true,
+              "storesCredentials": false,
+              "storesInventory": false
+            }
+          },
+          {
+            "position": {
+              "x": 900,
+              "y": 860
+            },
+            "size": {
+              "width": 170,
+              "height": 80
+            },
+            "attrs": {
+              "text": {
+                "text": "GHCR (images, signatures, SBOMs)"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "store",
+            "zIndex": 1,
+            "id": "7942eb06-dcd1-5100-81c4-075423ecf9e7",
+            "data": {
+              "type": "tm.Store",
+              "name": "GHCR (images, signatures, SBOMs)",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [],
+              "isALog": false,
+              "isEncrypted": false,
+              "isSigned": true,
+              "storesCredentials": false,
+              "storesInventory": false
+            }
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "HTTP /, /api/*",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "protocol": "HTTPS",
+              "isEncrypted": true,
+              "isPublicNetwork": true,
+              "hasOpenThreats": false,
+              "threats": []
+            },
+            "id": "9c0b31d3-b54d-53ab-a3a8-90acc2040810",
+            "labels": [
+              "HTTP /, /api/*"
+            ],
+            "source": {
+              "cell": "b62c3e11-f161-564e-9cd1-f9c47283c0b0"
+            },
+            "target": {
+              "cell": "faace000-e4c0-5a11-9556-773abe572507"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "/api/products",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "protocol": "HTTP / TCP (in-cluster)",
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "hasOpenThreats": true,
+              "threats": [
+                {
+                  "id": "b995463f-11ce-5c5b-a7c5-21b1c72556c7",
+                  "title": "T09: Request floods or oversized bodies exhaust the APIs",
+                  "status": "Open",
+                  "severity": "Medium",
+                  "type": "Denial of service",
+                  "description": "Request floods or oversized bodies exhaust the APIs\n\nSTRIDE: Denial of service",
+                  "mitigation": "nginx `limit_req` per client IP, 16 KB body limit; Express `json({limit: '10kb'})`; resource limits; PDBs; HPA-ready stateless APIs\n\nVerified by: ZAP, manual load test\nStatus: P",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 9,
+                  "score": ""
+                }
+              ]
+            },
+            "id": "59ceccc8-263e-54fe-abe2-646193fb8070",
+            "labels": [
+              "/api/products"
+            ],
+            "source": {
+              "cell": "faace000-e4c0-5a11-9556-773abe572507"
+            },
+            "target": {
+              "cell": "dee24372-b3d7-5d8e-ac2d-2e899826f335"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "/api/orders",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "protocol": "HTTP / TCP (in-cluster)",
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "hasOpenThreats": false,
+              "threats": []
+            },
+            "id": "35173bc4-b559-561b-898e-07172be74bcb",
+            "labels": [
+              "/api/orders"
+            ],
+            "source": {
+              "cell": "faace000-e4c0-5a11-9556-773abe572507"
+            },
+            "target": {
+              "cell": "44d568ce-0dd1-57bc-9cb4-95928456a163"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "POST /internal/products/:id/reserve",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "protocol": "HTTP / TCP (in-cluster)",
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "hasOpenThreats": true,
+              "threats": [
+                {
+                  "id": "bfaaff7e-b2ab-5d40-a666-e22ba2874f3b",
+                  "title": "T11: The outside world calls `/internal/products/:id/reserve` to drain stock",
+                  "status": "Open",
+                  "severity": "Medium",
+                  "type": "Spoofing",
+                  "description": "The outside world calls `/internal/products/:id/reserve` to drain stock\n\nSTRIDE: Spoofing, Elevation of privilege",
+                  "mitigation": "Not routed by nginx; NetworkPolicy allows only `orders` \u2192 `products:8000`\n\nVerified by: NetworkPolicy manifests, kube-linter\nStatus: P (no mTLS; see R2)",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 11,
+                  "score": ""
+                }
+              ]
+            },
+            "id": "2af6eacb-c192-5d41-90ac-2fd0388759bf",
+            "labels": [
+              "POST /internal/products/:id/reserve"
+            ],
+            "source": {
+              "cell": "44d568ce-0dd1-57bc-9cb4-95928456a163"
+            },
+            "target": {
+              "cell": "dee24372-b3d7-5d8e-ac2d-2e899826f335"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "SQL",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "protocol": "HTTP / TCP (in-cluster)",
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "hasOpenThreats": false,
+              "threats": []
+            },
+            "id": "4f4523dd-7b2a-57a5-8913-66e6d4d9aaab",
+            "labels": [
+              "SQL"
+            ],
+            "source": {
+              "cell": "dee24372-b3d7-5d8e-ac2d-2e899826f335"
+            },
+            "target": {
+              "cell": "9356ea09-6781-5666-a2c8-6f15cb4c7bf8"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "SQL",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "protocol": "HTTP / TCP (in-cluster)",
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "hasOpenThreats": false,
+              "threats": []
+            },
+            "id": "6bf83a9e-6482-50cc-92c9-b1ead82c67e3",
+            "labels": [
+              "SQL"
+            ],
+            "source": {
+              "cell": "44d568ce-0dd1-57bc-9cb4-95928456a163"
+            },
+            "target": {
+              "cell": "9356ea09-6781-5666-a2c8-6f15cb4c7bf8"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "authorize (API key)",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "protocol": "HTTPS",
+              "isEncrypted": true,
+              "isPublicNetwork": true,
+              "hasOpenThreats": false,
+              "threats": []
+            },
+            "id": "a5c92bc6-3207-5408-9f03-e5d802bedfaa",
+            "labels": [
+              "authorize (API key)"
+            ],
+            "source": {
+              "cell": "44d568ce-0dd1-57bc-9cb4-95928456a163"
+            },
+            "target": {
+              "cell": "1db8737b-7488-5716-9260-57c451368e2b"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "secret files (Vault Agent)",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "protocol": "HTTP / TCP (in-cluster)",
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "hasOpenThreats": false,
+              "threats": []
+            },
+            "id": "54b454b2-3b6e-58c8-b243-35157608af9c",
+            "labels": [
+              "secret files (Vault Agent)"
+            ],
+            "source": {
+              "cell": "ed72248a-f695-5b49-af46-4755d4e28e7c"
+            },
+            "target": {
+              "cell": "dee24372-b3d7-5d8e-ac2d-2e899826f335"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "secret files (Vault Agent)",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "protocol": "HTTP / TCP (in-cluster)",
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "hasOpenThreats": false,
+              "threats": []
+            },
+            "id": "6739132e-dd7f-5db3-991c-26ab70c8e763",
+            "labels": [
+              "secret files (Vault Agent)"
+            ],
+            "source": {
+              "cell": "ed72248a-f695-5b49-af46-4755d4e28e7c"
+            },
+            "target": {
+              "cell": "44d568ce-0dd1-57bc-9cb4-95928456a163"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "kubectl / exec",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "protocol": "HTTP / TCP (in-cluster)",
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "hasOpenThreats": false,
+              "threats": []
+            },
+            "id": "650a6c33-000a-59bc-9d2c-418843bfff07",
+            "labels": [
+              "kubectl / exec"
+            ],
+            "source": {
+              "cell": "b13b4af3-b5ae-55d7-8286-6d74f95be091"
+            },
+            "target": {
+              "cell": "1ecf829b-50a8-565f-84f9-7181c56f532f"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "apply manifests",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "protocol": "HTTP / TCP (in-cluster)",
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "hasOpenThreats": false,
+              "threats": []
+            },
+            "id": "aa9fe95c-4479-5872-a5e5-86afc366fefd",
+            "labels": [
+              "apply manifests"
+            ],
+            "source": {
+              "cell": "04f4b69c-57c7-5cf7-ae5c-732d4dc8bb9c"
+            },
+            "target": {
+              "cell": "1ecf829b-50a8-565f-84f9-7181c56f532f"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "chart + env/* digests",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "protocol": "HTTPS",
+              "isEncrypted": true,
+              "isPublicNetwork": true,
+              "hasOpenThreats": false,
+              "threats": []
+            },
+            "id": "58b2ae6f-af27-5089-8317-5b70e3581098",
+            "labels": [
+              "chart + env/* digests"
+            ],
+            "source": {
+              "cell": "681e3bbf-5fc2-5bcc-829b-111b7df797d9"
+            },
+            "target": {
+              "cell": "04f4b69c-57c7-5cf7-ae5c-732d4dc8bb9c"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "git push (PR)",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "protocol": "HTTPS",
+              "isEncrypted": true,
+              "isPublicNetwork": true,
+              "hasOpenThreats": false,
+              "threats": []
+            },
+            "id": "c57af968-8ecb-5cf6-b8cc-b5198d866275",
+            "labels": [
+              "git push (PR)"
+            ],
+            "source": {
+              "cell": "854dcfbc-9894-52b9-8cfb-f6dd23d43e7a"
+            },
+            "target": {
+              "cell": "681e3bbf-5fc2-5bcc-829b-111b7df797d9"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "workflow trigger",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "protocol": "HTTPS",
+              "isEncrypted": true,
+              "isPublicNetwork": true,
+              "hasOpenThreats": false,
+              "threats": []
+            },
+            "id": "fb4b376a-3b2b-5f7b-b5df-dc76dacc8280",
+            "labels": [
+              "workflow trigger"
+            ],
+            "source": {
+              "cell": "681e3bbf-5fc2-5bcc-829b-111b7df797d9"
+            },
+            "target": {
+              "cell": "58ee5471-ca40-5e2c-9c52-2434acd1004f"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "push + cosign sign",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "protocol": "HTTPS",
+              "isEncrypted": true,
+              "isPublicNetwork": true,
+              "hasOpenThreats": false,
+              "threats": []
+            },
+            "id": "acf9ac7b-6abb-525c-a8f5-910077e03df9",
+            "labels": [
+              "push + cosign sign"
+            ],
+            "source": {
+              "cell": "58ee5471-ca40-5e2c-9c52-2434acd1004f"
+            },
+            "target": {
+              "cell": "7942eb06-dcd1-5100-81c4-075423ecf9e7"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "verify signature",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "protocol": "HTTPS",
+              "isEncrypted": true,
+              "isPublicNetwork": true,
+              "hasOpenThreats": false,
+              "threats": []
+            },
+            "id": "6994abf8-ebd6-5db6-8537-b84d578f1d27",
+            "labels": [
+              "verify signature"
+            ],
+            "source": {
+              "cell": "1ecf829b-50a8-565f-84f9-7181c56f532f"
+            },
+            "target": {
+              "cell": "7942eb06-dcd1-5100-81c4-075423ecf9e7"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "syscall events",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "protocol": "HTTP / TCP (in-cluster)",
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "hasOpenThreats": false,
+              "threats": []
+            },
+            "id": "1dfc8bd5-2d9c-5b0c-9336-f520442ddf55",
+            "labels": [
+              "syscall events"
+            ],
+            "source": {
+              "cell": "dd46799a-09cd-5e6b-b1b8-2d671614c4fd"
+            },
+            "target": {
+              "cell": "1ecf829b-50a8-565f-84f9-7181c56f532f"
+            },
+            "vertices": []
+          }
+        ]
+      }
+    ],
+    "diagramTop": 1,
+    "reviewer": "",
+    "threatTop": 18
+  }
+}
