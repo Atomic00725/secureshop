@@ -11,6 +11,18 @@ describe('config', () => {
     assert.throws(() => loadConfig({}), /DB_PASSWORD/);
   });
 
+  it('refuses to start without a payment key', () => {
+    assert.throws(() => loadConfig({ DB_PASSWORD: 'x' }), /PAYMENT_API_KEY/);
+  });
+
+  it('reads the payment key from PAYMENT_API_KEY_FILE', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'orders-'));
+    const file = path.join(dir, 'payment-api-key');
+    fs.writeFileSync(file, 'key-from-vault\n');
+    const config = loadConfig({ DB_PASSWORD: 'x', PAYMENT_API_KEY_FILE: file });
+    assert.equal(config.paymentApiKey, 'key-from-vault');
+  });
+
   it('prefers *_FILE secrets over plain env vars', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'orders-'));
     const file = path.join(dir, 'db-password');

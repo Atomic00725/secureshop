@@ -1,0 +1,8 @@
+# Findings suppressed by fingerprint (commit:file:rule:line). Each entry needs a
+# reason; a NEW occurrence of the same secret anywhere else still fails the build.
+#
+# The payment API key planted in the first commit for the pipeline demo
+# (docs/findings.md F-02). The value is made up and was never valid anywhere;
+# with a real key the first step is to revoke it. The service now reads its key
+# only from Vault (PAYMENT_API_KEY_FILE). The dead value stays in history on purpose.
+56314dbd4b618813702b51f89e2b5f1556264f10:services/orders/src/config.js:secureshop-payment-api-key:35

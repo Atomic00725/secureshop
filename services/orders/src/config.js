@@ -17,6 +17,12 @@ export function loadConfig(env = process.env) {
   if (!dbPassword) {
     throw new Error('DB_PASSWORD or DB_PASSWORD_FILE must be set');
   }
+  // No fallback: a missing secret must stop the service, never fall back to a
+  // default baked into the code (docs/findings.md F-02).
+  const paymentApiKey = readSecret('PAYMENT_API_KEY', env);
+  if (!paymentApiKey) {
+    throw new Error('PAYMENT_API_KEY or PAYMENT_API_KEY_FILE must be set');
+  }
 
   return {
     port: Number(env.PORT ?? 3000),
@@ -30,8 +36,6 @@ export function loadConfig(env = process.env) {
       password: dbPassword,
       max: Number(env.DB_POOL_MAX ?? 10),
     },
-    // DELIBERATE FLAW (hardcoded secret) for the pipeline demo -- see docs/findings.md.
-    // A "temporary" fallback key that ends up in git history forever.
-    paymentApiKey: readSecret('PAYMENT_API_KEY', env) ?? 'ssp_live_7d3f9a1c5e8b2d4f6a0c9e1b3d5f7a92',
+    paymentApiKey,
   };
 }
