@@ -260,6 +260,7 @@ These were not planted. The pipeline found them in code written for this project
 | 44 GitHub Actions referenced by mutable tags | Semgrep `github-actions-mutable-action-tag` | Pinned to commit SHAs, with the version in a comment ([`1b453ec`][ci]) |
 | Dependabot without a cooldown (5 ecosystems) | Semgrep `dependabot-missing-cooldown` | 7-day cooldown for version updates; security updates are not delayed ([`1b453ec`][ci]) |
 | The SBOM step failed for the frontend. Syft runs as the runner uid, and its image has no writable `/tmp` | First CI run | `TMPDIR` under the mounted work directory ([`1b453ec`][ci]) |
+| pip-audit had never run in CI. Docker created `~/.cache` as root for Trivy's cache mount, so pip-audit (runner user) died with `PermissionError`. In the first run this was hidden behind the lodash failure | Second CI run | Create the cache directory before mounting it ([`585c160`][ci2]). pip-audit now audits 19 packages: no known vulnerabilities |
 | `urlopen()` on the `DEFECTDOJO_URL` variable accepted `file://`, and plain HTTP to any host, which would expose the API token | Semgrep `dynamic-urllib-use-detected`, ruff S310 | https only, plain http only to localhost ([`df5200d`][sc]) |
 | Duplicate `app.kubernetes.io/instance` key in every pod template of the Helm chart (Helm would refuse to install it) | kubeconform (`-strict`) | Pod template labels de-duplicated (found before the first commit) |
 | Missing rollout strategy, PDB eviction policy and anti-affinity in the chart | kube-linter | Added to the chart (found before the first commit) |
@@ -272,7 +273,9 @@ These were not planted. The pipeline found them in code written for this project
 | --- | --- | --- |
 | [CI](https://github.com/Atomic00725/secureshop/actions/runs/50616455723) and [CodeQL](https://github.com/Atomic00725/secureshop/actions/runs/50616455748), first run | `fc16384`, the vulnerable baseline | **Red.** Failed: `secrets` (F-02), `test-products` (F-01), `semgrep` (F-01, F-02, F-04), `sca` (F-03), `iac` (F-04), `image` products and orders (F-04, F-03), `image` frontend (the SBOM bug), CodeQL JavaScript (rate limiting). Publish, DAST and promotion were skipped: nothing was published |
 
-_The run for the fix commits is added here when it finishes._
+| [CI](https://github.com/Atomic00725/secureshop/actions/runs/50620647683) and [CodeQL](https://github.com/Atomic00725/secureshop/actions/runs/50620647631), second run | `454c318`, the fix commits | CodeQL green in all three languages. CI green except `sca`: pip-audit crashed on a root-owned cache directory (a pipeline bug, fixed in `585c160`). Trivy fs and npm audit reported 0 vulnerabilities. Publish and DAST were skipped because `sca` failed |
+
+_The run for the pipeline fix is added here when it finishes._
 <!-- ci-runs:end -->
 
 [f01]: https://github.com/Atomic00725/secureshop/commit/ee7cc9c20607c945d4268244c2e3e7d7eaa281a0
@@ -283,3 +286,4 @@ _The run for the fix commits is added here when it finishes._
 [fe]: https://github.com/Atomic00725/secureshop/commit/7d2d9df0481f2ab52ba2ead3186deb851706ddcc
 [ci]: https://github.com/Atomic00725/secureshop/commit/1b453ecd2643f513d885aae14c63ccbb27eb88d3
 [sc]: https://github.com/Atomic00725/secureshop/commit/df5200da30b83b3a1ebeff8c4d8708a07ac81362
+[ci2]: https://github.com/Atomic00725/secureshop/commit/585c16064f9a0882bc6ff29d268fd40ca0b2a527
